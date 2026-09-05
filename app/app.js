@@ -11,11 +11,15 @@ if (macroCondition(isDevelopingApp())) {
   importSync('./deprecation-workflow');
 }
 
+import { saveSession, loadSession } from 'soroban-trainer/utils/session-share';
 export default class App extends Application {
   modulePrefix = config.modulePrefix;
   podModulePrefix = config.podModulePrefix;
   Resolver = Resolver.withModules(compatModules);
   inspector = setupInspector(this);
 }
+
+// Console helper: SESSION.save() copies progress, SESSION.load() restores it.
+window.SESSION = { save: saveSession, load: loadSession };
 
 loadInitializers(App, config.modulePrefix, compatModules);
