@@ -18,7 +18,9 @@ import {
 const COUNT_OPTIONS = [10, 20, 30];
 
 // Re-focus the answer box whenever it (re)mounts so kids can just keep typing.
-const autofocus = modifier((el) => el.focus());
+const autofocus = modifier((el, [question]) => {
+  if (question) el.focus({ preventScroll: true });
+});
 
 /**
  * One timed practice round: pick a question count, press Start, answer each
@@ -325,7 +327,7 @@ export default class PracticeSession extends Component {
                 {{/if}}
                 {{#if this.voiceReady}}
                   <input
-                    {{autofocus}}
+                    {{autofocus this.question}}
                     class="stack-input dictation-input"
                     type="text"
                     inputmode="numeric"
@@ -347,7 +349,7 @@ export default class PracticeSession extends Component {
                   {{/each}}
                   <div class="stack-rule"></div>
                   <input
-                    {{autofocus}}
+                    {{autofocus this.question}}
                     class="stack-input"
                     type="text"
                     inputmode="numeric"

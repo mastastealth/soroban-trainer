@@ -14,7 +14,9 @@ const stageQuota = (index) => (index < 17 ? 2 : 1);
 /** Walk ends early once this many wrong answers pile up overall. */
 const MAX_TOTAL_MISSES = 3;
 
-const autofocus = modifier((el) => el.focus());
+const autofocus = modifier((el, [question]) => {
+  if (question) el.focus({ preventScroll: true });
+});
 
 /**
  * Placement quiz. Walks up the stage ladder; three wrong answers anywhere
@@ -170,7 +172,7 @@ export default class AssessmentQuiz extends Component {
                   </div>
                 {{/each}}
                 <input
-                  {{autofocus}}
+                  {{autofocus this.question}}
                   class="stack-input"
                   type="text"
                   inputmode="numeric"
