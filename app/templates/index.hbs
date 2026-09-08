@@ -39,18 +39,29 @@
   {{/if}}
 
   <h2>Stages</h2>
-  {{#each this.elementSections as |element|}}
-    <section class="element-block {{element.id}}">
-      <header class="element-head">
+  {{#each this.elementSections key="id" as |element|}}
+    <details
+      class="element-block
+        {{element.id}}
+        {{if element.collapsed 'is-collapsed'}}"
+      open={{unless element.collapsed true}}
+      {{on "toggle" (fn this.toggleElement element.id)}}
+    >
+      <summary class="element-head">
         <span class="element-emoji">{{element.emoji}}</span>
-        <div>
+        <div class="element-titles">
           <h3 class="element-name">{{element.name}}</h3>
           <p class="element-tagline">{{element.tagline}}</p>
         </div>
         {{#if element.graduated}}
           <span class="element-badge">graduated ✓</span>
         {{/if}}
-      </header>
+        <span class="element-chevron" aria-hidden="true">{{if
+            element.collapsed
+            "▶"
+            "▼"
+          }}</span>
+      </summary>
       <div class="level-grid">
         {{#each element.stages as |card|}}
           <div
@@ -74,7 +85,7 @@
           </div>
         {{/each}}
       </div>
-    </section>
+    </details>
   {{/each}}
 
   {{#if this.progress.sessions.length}}

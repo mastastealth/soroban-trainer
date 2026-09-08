@@ -665,10 +665,48 @@ h2 {
   display: flex;
   align-items: center;
   gap: 0.7rem;
+  width: 100%;
   padding: 0.55rem 0.9rem;
+  border: none;
   border-radius: 14px 14px 0 0;
-  background: color-mix(in srgb, var(--el) 12%, white);
   border-left: 6px solid var(--el);
+  background: color-mix(in srgb, var(--el) 12%, white);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  list-style: none;
+}
+
+.element-head::-webkit-details-marker {
+  display: none;
+}
+
+.element-head::marker {
+  content: "";
+}
+
+.element-head:hover {
+  background: color-mix(in srgb, var(--el) 20%, white);
+}
+
+.element-block.is-collapsed .element-head {
+  border-radius: 14px;
+}
+
+.element-titles {
+  min-width: 0;
+}
+
+.element-chevron {
+  margin-left: auto;
+  color: var(--el);
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.element-badge + .element-chevron {
+  margin-left: 0.25rem;
 }
 
 .element-emoji {
