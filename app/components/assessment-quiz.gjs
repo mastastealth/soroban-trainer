@@ -200,7 +200,8 @@ export default class AssessmentQuiz extends Component {
           <h1>You're placed at…</h1>
           <h2 class="placed-level">{{this.placedLevel.name}}</h2>
           <p class="blurb">{{this.placedLevel.blurb}}</p>
-          <p>Start practicing and score 80% or better to unlock the next level.</p>
+          <p>Start practicing — five 80%+ sessions earn the pass marks that
+            unlock the next level.</p>
           <div class="row-gap">
             <LinkTo
               @route="practice"

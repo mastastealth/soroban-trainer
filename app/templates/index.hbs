@@ -5,6 +5,13 @@
         <p class="level-kicker">Current level</p>
         <h1>{{this.currentLevel.name}}</h1>
         <p class="blurb">{{this.currentLevel.blurb}}</p>
+        <p class="pass-progress">
+          <span class="pass-count">🎫
+            {{this.currentPasses}}
+            /
+            {{this.passesPerLevel}}
+            passes</span>
+        </p>
       </div>
       <LinkTo
         @route="practice"
@@ -71,6 +78,13 @@
             <span class="level-index">{{add card.index 1}}</span>
             <h3>{{if card.locked "🔒 " ""}}{{card.name}}</h3>
             <p>{{card.blurb}}</p>
+            {{#unless card.locked}}
+              <p class="level-passes">🎫
+                {{card.passes}}
+                /
+                {{this.passesPerLevel}}
+                passes</p>
+            {{/unless}}
             {{#if card.bestTime}}
               <p class="best-time">Best 100% time:
                 {{format-ms card.bestTime}}</p>

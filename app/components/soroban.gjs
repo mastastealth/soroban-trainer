@@ -30,10 +30,16 @@ export default class Soroban extends Component {
     super(owner, args);
     this.#onExternalReset = () => this.#clearBeads();
     window.addEventListener('soroban:reset', this.#onExternalReset);
+    this.#onResize = () => {
+      this.scale = Soroban.scaleFor(window.innerWidth);
+    };
+    this.#onResize();
+    window.addEventListener('resize', this.#onResize);
   }
 
   willDestroy() {
     window.removeEventListener('soroban:reset', this.#onExternalReset);
+    window.removeEventListener('resize', this.#onResize);
     super.willDestroy();
   }
 
@@ -53,18 +59,35 @@ export default class Soroban extends Component {
   static EARTH_STEP = 19; // 18px bead + 1px gap
   static EARTH_ZONE = 96;
 
+  /** 1x below 1024px, growing smoothly to 2x at 2560px (1440p) and up. */
+  static scaleFor(width) {
+    const START = 1024;
+    const FULL = 2560;
+    if (width <= START) return 1;
+    return Math.min(2, 1 + (width - START) / (FULL - START));
+  }
+
+  @tracked scale = 1;
+  #onResize = null;
+
   /**
    * Per-rod view model. Rods render right-to-left: ones on the right,
    * tens to their left, and so on. Earth bead tops are computed so beads
    * can never overlap, in any raised/resting combination.
    */
   get rods() {
+    const scale = this.scale;
+    const EARTH_BEAD_H = Soroban.EARTH_BEAD_H * scale;
+    const EARTH_PAD = Soroban.EARTH_PAD * scale;
+    const EARTH_STEP = Soroban.EARTH_STEP * scale;
+    const EARTH_ZONE = Soroban.EARTH_ZONE * scale;
+    const HEAVEN_REST = Soroban.HEAVEN_REST * scale;
+    const HEAVEN_DOWN = Soroban.HEAVEN_DOWN * scale;
     return Array.from({ length: RODS }, (_, i) => i)
       .reverse()
       .map((index) => {
         const heavenDown = this.heavenDown[index];
         const up = this.earthUp[index];
-        const { EARTH_BEAD_H, EARTH_PAD, EARTH_STEP, EARTH_ZONE } = Soroban;
         const earthBeads = Array.from({ length: EARTH_BEADS }, (_, bead) => {
           const raised = bead < up;
           const top = raised
@@ -77,7 +100,7 @@ export default class Soroban extends Component {
         });
         return {
           index,
-          heavenStyle: `top:${heavenDown ? Soroban.HEAVEN_DOWN : Soroban.HEAVEN_REST}px;`,
+          heavenStyle: `top:${heavenDown ? HEAVEN_DOWN : HEAVEN_REST}px;`,
           earthBeads,
         };
       });
@@ -93,9 +116,13 @@ export default class Soroban extends Component {
     return total;
   }
 
+  get scaleStyle() {
+    return `--sb-scale:${this.scale};`;
+  }
+
   get panelStyle() {
-    if (!this.pos) return '';
-    return `left:${this.pos.x}px;top:${this.pos.y}px;right:auto;bottom:auto;`;
+    if (!this.pos) return this.scaleStyle;
+    return `left:${this.pos.x}px;top:${this.pos.y}px;right:auto;bottom:auto;${this.scaleStyle}`;
   }
   @action
   toggleHeaven(rod) {
@@ -175,6 +202,7 @@ export default class Soroban extends Component {
         <button
           type="button"
           class="soroban-launcher"
+          style={{this.scaleStyle}}
           {{on "click" this.show}}
           aria-label="Show soroban"
         >🧮</button>

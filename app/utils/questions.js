@@ -1,7 +1,9 @@
 /**
  * Soroban curriculum: four elements (Water / Earth / Air / Fire) split into
- * twenty ordered stages. Each stage drills exactly one technique, mirroring
- * the "Abacus Mind Math" progression — one formula family at a time.
+ * twenty ordered stages. Each stage introduces one technique, mirroring the
+ * "Abacus Mind Math" progression — one formula family at a time. Practice
+ * rounds mix in review from nearby earlier stages, then ramp the new
+ * technique's share up as pass marks accumulate.
  *
  * A question is { operands: number[], operators: ('+'|'-'|'*'|'/')[], answer, note }.
  * `note` names the soroban technique the question exercises.
@@ -19,6 +21,11 @@ import {
 
 const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 const pick = (arr) => arr[rand(0, arr.length - 1)];
+
+/** A session at this score earns one pass mark. */
+export const PASS_RATIO = 0.8;
+/** Pass marks needed before the next stage unlocks. */
+export const PASSES_PER_LEVEL = 5;
 
 function evaluate(operands, operators) {
   let answer = operands[0];
@@ -42,11 +49,21 @@ const fromDigits = (cols) => Number(cols.slice().reverse().join(''));
 
 // ---- Water ----------------------------------------------------------------
 
-/** Two one-digit numbers whose sum stays on one rod (no friend needed). */
-function genSingleAdd() {
+/** Two to five one-digit numbers whose running sum stays on one rod. */
+function genSingleAdd(opts = {}) {
+  const mastery = opts.mastery ?? 0;
+  const maxTerms = 2 + Math.round(mastery * 3);
+  const operands = [];
+  let sum = 0;
+  for (let i = 0; i < maxTerms; i += 1) {
+    const value = rand(1, 4);
+    if (sum + value > 9) break;
+    operands.push(value);
+    sum += value;
+  }
   return question(
-    [rand(1, 4), rand(1, 9 - 5)],
-    ['+'],
+    operands,
+    operands.slice(1).map(() => '+'),
     'Simple addition — push earth beads up.',
   );
 }
@@ -74,9 +91,10 @@ function genSmallFriendSub() {
   );
 }
 
-/** Two or three two-digit numbers, no column exceeds 9 (pure earth-bead work). */
-function genTwoDigitNoCarry() {
-  const terms = rand(2, 3);
+/** Two to five two-digit numbers, no column exceeds 9 (pure earth-bead work). */
+function genTwoDigitNoCarry(opts = {}) {
+  const mastery = opts.mastery ?? 0;
+  const terms = 2 + Math.round(mastery * 3);
   const ones = Array.from({ length: terms }, () =>
     rand(0, Math.floor(8 / terms)),
   );
@@ -100,29 +118,47 @@ function genTwoDigitNoCarry() {
  */
 function genCarryStage(digits, opts = {}) {
   const mind = !!opts.mind;
-  const L = mind ? 2 : rand(2, 3);
-  const extraOperands = mind ? rand(1, 3) : rand(2, 4); // total ≤ 4 / ≤ 5 numbers
+  const mastery = opts.mastery ?? 0;
+  const L = mind ? 2 : mastery >= 0.6 ? 3 : rand(2, 3);
+  const extraOperands =
+    mastery >= 0.8
+      ? rand(mind ? 2 : 3, mind ? 3 : 4)
+      : mastery >= 0.4
+        ? rand(mind ? 1 : 2, mind ? 2 : 3)
+        : rand(1, mind ? 2 : 3);
   const targets = Array.isArray(digits) ? digits : [digits];
 
-  let total = toDigits(nDigits(L, 10 ** (L - 1)));
-  const firstOperand = fromDigits(total);
-  const operands = [];
-  for (let s = 0; s < extraOperands; s++) {
-    if (total.length > L) break; // keep every operand within stage width
-    const b = buildCarryOperand(total, () => pick(targets));
-    if (!b) break;
-    total = simulateAdd(total, b).digits;
-    operands.push(fromDigits(b));
+  const buildChain = () => {
+    let total = toDigits(nDigits(L, 10 ** (L - 1)));
+    const firstOperand = fromDigits(total);
+    const operands = [];
+    for (let s = 0; s < extraOperands; s++) {
+      if (total.length > L) break; // keep every operand within stage width
+      const b = buildCarryOperand(total, () => pick(targets));
+      if (!b) break;
+      total = simulateAdd(total, b).digits;
+      operands.push(fromDigits(b));
+    }
+    return { firstOperand, operands };
+  };
+
+  // At higher mastery, retry so the chain actually reaches 4–5 numbers.
+  let best = { firstOperand: 0, operands: [] };
+  const attempts = mastery >= 0.6 ? 12 : 1;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const chain = buildChain();
+    if (chain.operands.length > best.operands.length) best = chain;
+    if (best.operands.length + 1 >= 4) break;
   }
-  if (operands.length === 0) {
+  if (best.operands.length === 0) {
     // guaranteed fallback: single-column pure drill
     const d = pick(targets);
     const a = rand(10 - d, 9);
     return question([a, d], ['+'], noteFor(digits));
   }
   return question(
-    [firstOperand, ...operands],
-    operands.map(() => '+'),
+    [best.firstOperand, ...best.operands],
+    best.operands.map(() => '+'),
     noteFor(digits),
   );
 }
@@ -141,30 +177,48 @@ function noteFor(digits) {
  */
 function genBorrowStage(digits, opts = {}) {
   const mind = !!opts.mind;
+  const mastery = opts.mastery ?? 0;
   const L = mind ? rand(2, 3) : rand(3, 3);
-  const extraOperands = mind ? rand(1, 4) : rand(2, 5); // total ≤ 5 / ≤ 6 numbers
+  const extraOperands =
+    mastery >= 0.8
+      ? rand(mind ? 2 : 3, mind ? 3 : 4)
+      : mastery >= 0.4
+        ? rand(mind ? 1 : 2, mind ? 2 : 3)
+        : rand(1, mind ? 2 : 3);
   const targets = Array.isArray(digits) ? digits : [digits];
 
-  let current = toDigits(nDigits(L, 10 ** (L - 1)));
-  const firstOperand = fromDigits(current);
-  const operands = [];
-  for (let s = 0; s < extraOperands; s++) {
-    const b = buildBorrowOperand(current, () => pick(targets));
-    if (!b) break;
-    const result = simulateSub(current, b);
-    if (!result) break;
-    current = result.digits;
-    operands.push(fromDigits(b));
+  const buildChain = () => {
+    let current = toDigits(nDigits(L, 10 ** (L - 1)));
+    const firstOperand = fromDigits(current);
+    const operands = [];
+    for (let s = 0; s < extraOperands; s++) {
+      const b = buildBorrowOperand(current, () => pick(targets));
+      if (!b) break;
+      const result = simulateSub(current, b);
+      if (!result) break;
+      current = result.digits;
+      operands.push(fromDigits(b));
+    }
+    return { firstOperand, operands };
+  };
+
+  // At higher mastery, retry so the chain actually reaches 4–5 numbers.
+  let best = { firstOperand: 0, operands: [] };
+  const attempts = mastery >= 0.6 ? 12 : 1;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const chain = buildChain();
+    if (chain.operands.length > best.operands.length) best = chain;
+    if (best.operands.length + 1 >= 4) break;
   }
-  if (operands.length === 0) {
+  if (best.operands.length === 0) {
     const d = pick(targets);
     const ones = rand(0, d - 1);
     const a = rand(d, 9) * 10 + ones;
     return question([a, d], ['-'], borrowNote(digits));
   }
   return question(
-    [firstOperand, ...operands],
-    operands.map(() => '-'),
+    [best.firstOperand, ...best.operands],
+    best.operands.map(() => '-'),
     borrowNote(digits),
   );
 }
@@ -224,8 +278,15 @@ function genCascadeBorrow(opts = {}) {
 /** Three to five two-/three-digit numbers added together. */
 function genLongAddition(opts = {}) {
   const mind = !!opts.mind;
-  const terms = mind ? rand(3, 4) : rand(3, 5);
-  const digits = mind ? 2 : terms <= 3 ? rand(2, 3) : 2;
+  const mastery = opts.mastery ?? 0;
+  const terms = mastery >= 0.6 ? rand(4, 5) : rand(3, 5);
+  const digits = mind
+    ? 2
+    : mastery >= 0.6
+      ? rand(2, 3)
+      : terms <= 3
+        ? rand(2, 3)
+        : 2;
   const operands = Array.from({ length: terms }, () =>
     nDigits(digits, 10 ** (digits - 1)),
   );
@@ -236,18 +297,27 @@ function genLongAddition(opts = {}) {
   );
 }
 
-/** Two-digit subtrahend whose every digit fits under the minuend's (no borrow). */
-function genSubNoBorrow() {
-  const a = nDigits(2, 10);
-  let b;
-  do {
-    const ones = rand(0, Math.min(a % 10, 9));
-    const tens = rand(0, Math.floor(a / 10));
-    b = tens * 10 + ones;
-  } while (b < 1);
+/** Two to five-digit minuend with subtrahends that never need a borrow. */
+function genSubNoBorrow(opts = {}) {
+  const mastery = opts.mastery ?? 0;
+  const terms = 1 + Math.round(mastery * 3);
+  let remaining = nDigits(2, 10);
+  const operands = [remaining];
+  for (let i = 0; i < terms; i += 1) {
+    let value = 0;
+    for (let tries = 0; tries < 10 && value < 1; tries += 1) {
+      const ones = rand(0, remaining % 10);
+      const tens = rand(0, Math.floor(remaining / 10));
+      value = tens * 10 + ones;
+    }
+    if (value < 1) value = remaining; // always borrow-free
+    operands.push(value);
+    remaining -= value;
+    if (remaining === 0) break;
+  }
   return question(
-    [a, b],
-    ['-'],
+    operands,
+    operands.slice(1).map(() => '-'),
     'No borrowing — take beads straight back down.',
   );
 }
@@ -255,7 +325,12 @@ function genSubNoBorrow() {
 /** Mixed chain of 3–5 additions/subtractions, running total never negative. */
 function genMixedChain(opts = {}) {
   const mind = !!opts.mind;
-  const terms = mind ? rand(3, 4) : rand(3, 5);
+  const mastery = opts.mastery ?? 0;
+  const terms = mind
+    ? rand(3, 3 + Math.round(mastery))
+    : mastery >= 0.6
+      ? rand(4, 5)
+      : rand(3, 5);
   const operators = [];
   const operands = [nDigits(2, 10)];
   let running = operands[0];
@@ -478,6 +553,66 @@ export const LEVELS = [
     gen: genDivide,
   },
 ];
+
+const REVIEW_WINDOW = 4;
+
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i -= 1) {
+    const j = rand(0, i);
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+/**
+ * Builds one practice round that ramps from review to the new concept.
+ *
+ * `passes` is how many pass marks the student already has at this stage.
+ * At 0/5 the round is mostly earlier stages with a sprinkle of the new
+ * technique; at 5/5 every question is the new technique at full difficulty.
+ */
+export function buildPracticeSession({
+  level,
+  levelIndex,
+  count,
+  mind = false,
+  passes = 0,
+}) {
+  const mastery = Math.min(Math.max(passes / PASSES_PER_LEVEL, 0), 1);
+  const reviewLevels = LEVELS.slice(
+    Math.max(0, levelIndex - REVIEW_WINDOW),
+    levelIndex,
+  );
+
+  // Recent stages are reviewed more often than distant ones.
+  const reviewPool = [];
+  reviewLevels.forEach((reviewLevel, i) => {
+    for (let weight = 0; weight <= i; weight += 1) {
+      reviewPool.push(reviewLevel);
+    }
+  });
+
+  const newShare = reviewLevels.length ? Math.min(1, 0.2 + 0.16 * passes) : 1;
+  const newCount = Math.min(
+    count,
+    Math.max(reviewLevels.length ? 1 : 0, Math.round(count * newShare)),
+  );
+
+  const slots = shuffle(Array.from({ length: count }, (_, i) => i));
+  const newSlots = new Set(slots.slice(0, newCount));
+  if (reviewLevels.length && newCount < count && newSlots.has(0)) {
+    // Always warm up with review, never open with the new concept.
+    const reviewSlot = slots.find((slot) => !newSlots.has(slot));
+    newSlots.delete(0);
+    newSlots.add(reviewSlot);
+  }
+
+  return Array.from({ length: count }, (_, i) =>
+    newSlots.has(i)
+      ? level.gen({ mind, mastery })
+      : pick(reviewPool).gen({ mind }),
+  );
+}
 
 export function levelById(id) {
   return LEVELS.find((l) => l.id === id);

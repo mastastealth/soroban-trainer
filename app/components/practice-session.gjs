@@ -3,11 +3,18 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
 import { modifier } from 'ember-modifier';
-import { eq, gt } from 'ember-truth-helpers';
+import { and, eq, gt, lt } from 'ember-truth-helpers';
 import { service } from '@ember/service';
 import { LinkTo } from '@ember/routing';
 import { formatMs } from '../utils/format';
-import { formatQuestion, OP_SIGNS } from '../utils/questions';
+import {
+  formatQuestion,
+  OP_SIGNS,
+  buildPracticeSession,
+  PASSES_PER_LEVEL,
+  PASS_RATIO,
+  LEVELS,
+} from '../utils/questions';
 import {
   prepareVoiceFirstHalf,
   prepareVoiceRest,
@@ -93,6 +100,32 @@ export default class PracticeSession extends Component {
     return Math.round((this.correctCount / this.count) * 100);
   }
 
+  get passes() {
+    return this.progress.passesFor(this.level.id);
+  }
+
+  get passDots() {
+    return Array.from({ length: PASSES_PER_LEVEL }, (_, i) => i < this.passes);
+  }
+
+  get passPercent() {
+    return Math.round(PASS_RATIO * 100);
+  }
+
+  get hasNextLevel() {
+    return this.args.levelIndex < LEVELS.length - 1;
+  }
+
+  get mixHint() {
+    if (this.passes >= PASSES_PER_LEVEL) {
+      return 'Mastery set — all new-concept problems with longer chains.';
+    }
+    if (this.passes === 0) {
+      return 'Warm-up — mostly review, with a sprinkle of the new concept.';
+    }
+    return 'Building up — more new-concept problems each pass, less review.';
+  }
+
   #startTimer() {
     this.startedAt = performance.now();
     this.timerId = setInterval(() => {
@@ -148,9 +181,13 @@ export default class PracticeSession extends Component {
     this.elapsed = 0;
     this.answer = '';
     this.#mind = this.mindMode.enabled;
-    this.questionsList = Array.from({ length: this.count }, () =>
-      this.level.gen({ mind: this.#mind }),
-    );
+    this.questionsList = buildPracticeSession({
+      level: this.level,
+      levelIndex: this.args.levelIndex,
+      count: this.count,
+      mind: this.#mind,
+      passes: this.progress.passesFor(this.level.id),
+    });
     this.question = this.questionsList[0];
     this.phase = 'running';
     if (this.dictation && !this.kittenVoiceFailed) {
@@ -249,6 +286,21 @@ export default class PracticeSession extends Component {
           <p class="level-kicker">Level</p>
           <h1>{{this.level.name}}</h1>
           <p class="blurb">{{this.level.blurb}}</p>
+          <p
+            class="pass-progress"
+            aria-label="{{this.passes}} of {{PASSES_PER_LEVEL}} passes"
+          >
+            {{#each this.passDots as |filled|}}
+              <span class="pass-dot {{if filled 'filled'}}"></span>
+            {{/each}}
+            <span class="pass-count">{{this.passes}}
+              /
+              {{PASSES_PER_LEVEL}}
+              passes</span>
+          </p>
+          <p class="mind-hint">{{this.mixHint}}
+            Score
+            {{this.passPercent}}%+ to earn a pass.</p>
           <fieldset class="count-picker">
             <legend>How many questions?</legend>
             {{#each this.countOptions as |option|}}
@@ -304,6 +356,7 @@ export default class PracticeSession extends Component {
           <span class="hud-item">⏱ {{formatMs this.elapsed}}</span>
           <span class="hud-item">🔥 Streak: {{this.streak}}</span>
           <span class="hud-item">⭐ Best: {{this.bestStreak}}</span>
+          <span class="hud-item">🎫 {{this.passes}}/{{PASSES_PER_LEVEL}}</span>
           <span class="hud-item">{{this.progressLabel}}</span>
         </div>
 
@@ -397,6 +450,15 @@ export default class PracticeSession extends Component {
               >best streak</span></div>
 
           </div>
+          {{#if this.result.passed}}
+            <p class="pass-banner">✅ Pass earned —
+              {{this.result.passes}}
+              /
+              {{PASSES_PER_LEVEL}}</p>
+          {{else}}
+            <p class="pass-banner miss">No pass this time —
+              {{this.passPercent}}% needed.</p>
+          {{/if}}
           <ul class="review-list">
             {{#each this.review as |r|}}
               <li class="review-item {{if r.correct 'good' 'bad'}}">
@@ -421,6 +483,13 @@ export default class PracticeSession extends Component {
           {{/if}}
           {{#if this.result.unlockedNext}}
             <p class="unlock-banner">🔓 New level unlocked!</p>
+          {{/if}}
+          {{#if
+            (and this.hasNextLevel (lt this.result.passes PASSES_PER_LEVEL))
+          }}
+            <p class="pass-hint">{{this.result.passesRemaining}}
+              more pass{{if (gt this.result.passesRemaining 1) "es"}}
+              to unlock the next level.</p>
           {{/if}}
 
           <div class="row-gap">

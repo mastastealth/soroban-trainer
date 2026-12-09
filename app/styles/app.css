@@ -612,13 +612,15 @@ h2 {
 /* ---------- soroban widget ---------- */
 
 .soroban {
+  --sb: var(--sb-scale, 1);
+
   position: fixed;
   right: 18px;
   bottom: 18px;
   z-index: 100;
   background: linear-gradient(#8a5a33, #6f4426);
-  border-radius: 14px;
-  padding: 0 10px 10px;
+  border-radius: calc(var(--sb) * 14px);
+  padding: 0 calc(var(--sb) * 10px) calc(var(--sb) * 10px);
   box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
   user-select: none;
   touch-action: none;
@@ -627,8 +629,8 @@ h2 {
 .soroban-drag {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.2rem;
+  gap: calc(var(--sb) * 0.5rem);
+  padding: calc(var(--sb) * 0.4rem) calc(var(--sb) * 0.2rem);
   cursor: grab;
 }
 
@@ -642,18 +644,18 @@ h2 {
   font-variant-numeric: tabular-nums;
   min-width: 3ch;
   flex: 1;
-  font-size: 1.05rem;
+  font-size: calc(var(--sb) * 1.05rem);
 }
 
 .soroban-btn {
   border: none;
   background: rgb(255 255 255 / 15%);
   color: #ffe9c9;
-  border-radius: 8px;
-  width: 1.7rem;
-  height: 1.7rem;
+  border-radius: calc(var(--sb) * 8px);
+  width: calc(var(--sb) * 1.7rem);
+  height: calc(var(--sb) * 1.7rem);
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: calc(var(--sb) * 0.9rem);
   line-height: 1;
 }
 
@@ -663,24 +665,24 @@ h2 {
 
 .soroban-frame {
   display: flex;
-  gap: 2px;
+  gap: calc(var(--sb) * 2px);
   background: var(--wood-light);
-  border-radius: 8px;
-  padding: 6px;
+  border-radius: calc(var(--sb) * 8px);
+  padding: calc(var(--sb) * 6px);
 }
 
 .soroban-rod {
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-width: 28px;
+  min-width: calc(var(--sb) * 28px);
   background: linear-gradient(#f7dfae, #ecc98c);
-  border-radius: 6px;
+  border-radius: calc(var(--sb) * 6px);
   overflow: hidden;
 }
 
 .soroban-heaven {
-  height: 32px;
+  height: calc(var(--sb) * 32px);
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -688,12 +690,12 @@ h2 {
 }
 
 .soroban-beam {
-  height: 5px;
+  height: calc(var(--sb) * 5px);
   background: #5b4025;
 }
 
 .soroban-earth {
-  height: 96px;
+  height: calc(var(--sb) * 96px);
   position: relative;
 }
 
@@ -715,16 +717,16 @@ h2 {
 }
 
 .bead.heaven {
-  width: 24px;
-  height: 18px;
-  left: calc(50% - 12px);
+  width: calc(var(--sb) * 24px);
+  height: calc(var(--sb) * 18px);
+  left: calc(50% - var(--sb) * 12px);
   background: radial-gradient(ellipse at 32% 30%, #d4756b, #a03d30 62%);
 }
 
 .bead.earth {
-  width: 24px;
-  height: 18px;
-  left: calc(50% - 12px);
+  width: calc(var(--sb) * 24px);
+  height: calc(var(--sb) * 18px);
+  left: calc(50% - var(--sb) * 12px);
 }
 
 .bead:active {
@@ -733,21 +735,23 @@ h2 {
 
 .soroban-hint {
   color: rgb(255 233 201 / 70%);
-  font-size: 0.68rem;
+  font-size: calc(var(--sb) * 0.68rem);
   text-align: center;
-  padding-top: 5px;
+  padding-top: calc(var(--sb) * 5px);
 }
 
 .soroban-launcher {
+  --sb: var(--sb-scale, 1);
+
   position: fixed;
   right: 18px;
   bottom: 18px;
   z-index: 100;
-  width: 3.4rem;
-  height: 3.4rem;
+  width: calc(var(--sb) * 3.4rem);
+  height: calc(var(--sb) * 3.4rem);
   border-radius: 50%;
   border: none;
-  font-size: 1.6rem;
+  font-size: calc(var(--sb) * 1.6rem);
   background: white;
   box-shadow: 0 6px 20px rgb(0 0 0 / 30%);
   cursor: pointer;
@@ -880,6 +884,67 @@ h2 {
   margin: 0.35rem 0 1rem;
   font-size: 0.82rem;
   color: #8a7f6d;
+}
+
+/* ---------- pass marks ---------- */
+
+.pass-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0.2rem;
+}
+
+.hero .pass-progress {
+  justify-content: flex-start;
+}
+
+.pass-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #eadfca;
+  box-shadow: inset 0 0 0 1px #d8c9ae;
+}
+
+.pass-dot.filled {
+  background: var(--good);
+  box-shadow: 0 0 0 2px rgb(46 147 60 / 18%);
+}
+
+.pass-count {
+  margin-left: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pass-banner {
+  font-size: 1.05rem;
+  font-weight: 800;
+  border-radius: 12px;
+  padding: 0.55rem;
+  margin: 0.3rem 0;
+  background: #e2f4e5;
+  color: var(--good);
+}
+
+.pass-banner.miss {
+  background: #fbe4e4;
+  color: var(--bad);
+}
+
+.pass-hint {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: #8a7f6d;
+}
+
+.level-passes {
+  color: var(--good);
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
 /* ---------- dictation mode ---------- */

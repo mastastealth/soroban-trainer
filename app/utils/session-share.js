@@ -1,8 +1,8 @@
 const KEY = 'soroban-progress-v1';
 
 /**
- * Copies the student's full progress (level, placement, perfects, best
- * times, session history) to the clipboard and returns it as a string.
+ * Copies the student's full progress (level, placement, pass marks, perfects,
+ * best times, session history) to the clipboard and returns it as a string.
  * Paste the result into `SESSION.load()` on another browser.
  */
 export function saveSession() {

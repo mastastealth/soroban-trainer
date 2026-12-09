@@ -2,7 +2,7 @@ import Controller from '@ember/controller';
 import { action } from '@ember/object';
 import { service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
-import { ELEMENTS, LEVELS } from '../utils/questions';
+import { ELEMENTS, LEVELS, PASSES_PER_LEVEL } from '../utils/questions';
 
 export default class IndexController extends Controller {
   @service progress;
@@ -34,9 +34,18 @@ export default class IndexController extends Controller {
     return LEVELS[this.progress.unlockedLevel] ?? LEVELS[0];
   }
 
+  get passesPerLevel() {
+    return PASSES_PER_LEVEL;
+  }
+
+  get currentPasses() {
+    return this.progress.passesFor(this.currentLevel.id);
+  }
+
   /**
-   * Stages grouped under their element, each carrying lock state and best
-   * time. An element is "graduated" once every one of its stages is unlocked.
+   * Stages grouped under their element, each carrying lock state, pass marks
+   * and best time. An element is "graduated" once every one of its stages is
+   * unlocked.
    */
   get elementSections() {
     return ELEMENTS.map((element) => {
@@ -44,6 +53,7 @@ export default class IndexController extends Controller {
         ...level,
         index,
         locked: index > this.progress.unlockedLevel,
+        passes: this.progress.passesFor(level.id),
         bestTime: this.progress.bestTime(level.id),
       })).filter((level) => level.element === element.id);
       const lastIndex = Math.max(...stages.map((s) => s.index));
