@@ -14,6 +14,7 @@ import {
   playVoiceAt,
   preloadDictationVoice,
 } from '../utils/speech';
+import { burstFrom, shake } from '../utils/fx';
 
 const COUNT_OPTIONS = [10, 20, 30];
 
@@ -180,6 +181,7 @@ export default class PracticeSession extends Component {
     const q = this.question;
     const given = Number(this.answer);
     const correct = given === q.answer;
+    const segmentIndex = this.review.length;
     this.correctCount += correct ? 1 : 0;
     this.streak = correct ? this.streak + 1 : 0;
     this.bestStreak = Math.max(this.bestStreak, this.streak);
@@ -194,6 +196,11 @@ export default class PracticeSession extends Component {
     ];
     this.answer = '';
     window.dispatchEvent(new Event('soroban:reset'));
+    if (correct) {
+      this.#celebrateSegment(segmentIndex);
+    } else {
+      shake(document.querySelector('.practice'));
+    }
     const next = this.index + 1;
     if (next >= this.count) {
       this.finish();
@@ -201,6 +208,13 @@ export default class PracticeSession extends Component {
     }
     this.index = next;
     this.question = this.questionsList[next];
+  }
+
+  // Burst confetti from the progress segment that is about to turn green.
+  #celebrateSegment(index) {
+    const track = document.querySelector('.progress-track');
+    const segment = track?.children[index];
+    burstFrom(segment, { count: 24 });
   }
 
   @action

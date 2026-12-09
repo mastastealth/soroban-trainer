@@ -7,6 +7,7 @@ import { modifier } from 'ember-modifier';
 import { eq } from 'ember-truth-helpers';
 import { service } from '@ember/service';
 import { ELEMENTS, LEVELS, OP_SIGNS } from '../utils/questions';
+import { shake } from '../utils/fx';
 
 /** Two questions per stage, one on Fire. */
 const stageQuota = (index) => (index < 17 ? 2 : 1);
@@ -93,7 +94,10 @@ export default class AssessmentQuiz extends Component {
     event.preventDefault();
     if (this.feedback || this.answer === '') return;
     const correct = Number(this.answer) === this.question.answer;
-    if (!correct) this.wrongTotal += 1;
+    if (!correct) {
+      this.wrongTotal += 1;
+      shake(document.querySelector('.practice'));
+    }
     this.feedback = { correct, rightAnswer: this.question.answer };
     window.dispatchEvent(new Event('soroban:reset'));
     this.inputTimeout = setTimeout(() => this.advance(), correct ? 500 : 1600);
