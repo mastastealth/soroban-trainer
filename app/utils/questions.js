@@ -440,14 +440,14 @@ export const LEVELS = [
     id: 'sf-add',
     element: 'water',
     name: 'Small Friends · Addition',
-    blurb: 'Every sum needs +n = +5 −(5−n).',
+    blurb: 'Lower beads full? Add the top bead, then take back the extra.',
     gen: genSmallFriendAdd,
   },
   {
     id: 'sf-sub',
     element: 'water',
     name: 'Small Friends · Subtraction',
-    blurb: 'Every take-away needs −n = −5 +(5−n).',
+    blurb: "Lower beads can't cover it? Drop the top bead, put the extra back.",
     gen: genSmallFriendSub,
   },
   {
