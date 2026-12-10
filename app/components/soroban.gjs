@@ -28,6 +28,7 @@ export default class Soroban extends Component {
   dragState = null;
   #onExternalReset = null;
   #onPointerMove = null;
+  #onKeydown = null;
 
   constructor(owner, args) {
     super(owner, args);
@@ -40,12 +41,20 @@ export default class Soroban extends Component {
     window.addEventListener('resize', this.#onResize);
     this.#onPointerMove = (event) => this.#tiltToward(event);
     window.addEventListener('pointermove', this.#onPointerMove);
+    this.#onKeydown = (event) => {
+      if (event.key !== 'Enter') return;
+      if (!document.activeElement?.classList?.contains('bead')) return;
+      event.preventDefault();
+      this.transfer();
+    };
+    window.addEventListener('keydown', this.#onKeydown);
   }
 
   willDestroy() {
     window.removeEventListener('soroban:reset', this.#onExternalReset);
     window.removeEventListener('resize', this.#onResize);
     window.removeEventListener('pointermove', this.#onPointerMove);
+    window.removeEventListener('keydown', this.#onKeydown);
     super.willDestroy();
   }
 
@@ -131,11 +140,13 @@ export default class Soroban extends Component {
     return `left:${this.pos.x}px;top:${this.pos.y}px;right:auto;bottom:auto;${this.scaleStyle}`;
   }
   @action
-  toggleHeaven(rod) {
+  toggleHeaven(rod, event) {
+    const button = event?.currentTarget;
     playBeadClick();
     this.heavenDown = this.heavenDown.map((down, i) =>
       i === rod ? !down : down,
     );
+    requestAnimationFrame(() => button?.focus({ preventScroll: true }));
   }
 
   /**
@@ -143,11 +154,13 @@ export default class Soroban extends Component {
    * lowers that bead and everything above it.
    */
   @action
-  tapEarth(rod, bead) {
+  tapEarth(rod, bead, event) {
+    const button = event?.currentTarget;
     playBeadClick();
     const current = this.earthUp[rod];
     const next = bead < current ? bead : bead + 1;
     this.earthUp = this.earthUp.map((up, i) => (i === rod ? next : up));
+    requestAnimationFrame(() => button?.focus({ preventScroll: true }));
   }
 
   @action
@@ -285,7 +298,7 @@ export default class Soroban extends Component {
           </div>
 
           <div class="soroban-frame">
-            {{#each this.rods as |rod|}}
+            {{#each this.rods key="index" as |rod|}}
               <div class="soroban-rod">
                 <div class="soroban-heaven">
                   <button
@@ -298,7 +311,7 @@ export default class Soroban extends Component {
                 </div>
                 <div class="soroban-beam"></div>
                 <div class="soroban-earth">
-                  {{#each rod.earthBeads as |bead|}}
+                  {{#each rod.earthBeads key="index" as |bead|}}
                     <button
                       type="button"
                       style={{bead.style}}
