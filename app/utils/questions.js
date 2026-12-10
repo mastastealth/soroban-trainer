@@ -49,23 +49,43 @@ const fromDigits = (cols) => Number(cols.slice().reverse().join(''));
 
 // ---- Water ----------------------------------------------------------------
 
-/** Two to five one-digit numbers whose running sum stays on one rod. */
+/** Operands that can be added to `total` with direct bead moves only. */
+function directAddOptions(total) {
+  const earth = total % 5;
+  const heavenDown = total >= 5;
+  const options = [];
+  for (let n = 1; n <= 9; n += 1) {
+    if (total + n > 9) continue;
+    if (n >= 5 && heavenDown) continue; // cannot stack two heaven beads
+    if (earth + (n % 5) > 4) continue; // not enough free earth beads
+    options.push(n);
+  }
+  return options;
+}
+
+/** Two to five one-digit numbers added with direct bead moves only. */
 function genSingleAdd(opts = {}) {
   const mastery = opts.mastery ?? 0;
   const maxTerms = 2 + Math.round(mastery * 3);
-  const operands = [];
-  let sum = 0;
-  for (let i = 0; i < maxTerms; i += 1) {
-    const value = rand(1, 4);
-    if (sum + value > 9) break;
-    operands.push(value);
-    sum += value;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const operands = [rand(1, 8)];
+    let total = operands[0];
+    while (operands.length < maxTerms) {
+      const options = directAddOptions(total);
+      if (options.length === 0) break;
+      const next = pick(options);
+      operands.push(next);
+      total += next;
+    }
+    if (operands.length >= 2) {
+      return question(
+        operands,
+        operands.slice(1).map(() => '+'),
+        'Simple addition — direct bead pushes.',
+      );
+    }
   }
-  return question(
-    operands,
-    operands.slice(1).map(() => '+'),
-    'Simple addition — push earth beads up.',
-  );
+  return question([1, 1], ['+'], 'Simple addition — direct bead pushes.');
 }
 
 /** Small friend of 5, addition side: +n = +5 −(5−n). */
