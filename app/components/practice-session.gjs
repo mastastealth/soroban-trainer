@@ -63,6 +63,7 @@ export default class PracticeSession extends Component {
   timerId = null;
   startedAt = 0;
   #mind = false;
+  #onTransfer = null;
   questionsList = [];
   kittenVoiceFailed = false;
 
@@ -74,7 +75,22 @@ export default class PracticeSession extends Component {
 
   countOptions = COUNT_OPTIONS;
 
+  constructor(owner, args) {
+    super(owner, args);
+    this.#onTransfer = (event) => {
+      if (this.phase !== 'running') return;
+      this.answer = String(event.detail);
+      requestAnimationFrame(() => {
+        document
+          .querySelector('.practice .stack-input')
+          ?.focus({ preventScroll: true });
+      });
+    };
+    window.addEventListener('soroban:transfer', this.#onTransfer);
+  }
+
   willDestroy() {
+    window.removeEventListener('soroban:transfer', this.#onTransfer);
     super.willDestroy();
     this.#stopTimer();
   }

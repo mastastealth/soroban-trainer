@@ -37,8 +37,24 @@ export default class AssessmentQuiz extends Component {
   @tracked placement = null;
 
   inputTimeout = null;
+  #onTransfer = null;
+
+  constructor(owner, args) {
+    super(owner, args);
+    this.#onTransfer = (event) => {
+      if (this.phase !== 'running' || this.feedback) return;
+      this.answer = String(event.detail);
+      requestAnimationFrame(() => {
+        document
+          .querySelector('.practice .stack-input')
+          ?.focus({ preventScroll: true });
+      });
+    };
+    window.addEventListener('soroban:transfer', this.#onTransfer);
+  }
 
   willDestroy() {
+    window.removeEventListener('soroban:transfer', this.#onTransfer);
     super.willDestroy();
     clearTimeout(this.inputTimeout);
   }

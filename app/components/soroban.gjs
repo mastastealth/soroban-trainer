@@ -7,7 +7,7 @@ import { playBeadClick, playReset } from '../utils/sounds';
 import { service } from '@ember/service';
 import AbacusIcon from 'soroban-trainer/components/abacus-icon';
 
-const RODS = 4;
+const RODS = 5;
 const EARTH_BEADS = 4;
 
 /**
@@ -156,6 +156,14 @@ export default class Soroban extends Component {
     this.#clearBeads();
   }
 
+  /** Sends the current abacus value to the focused quiz's answer box. */
+  @action
+  transfer() {
+    window.dispatchEvent(
+      new CustomEvent('soroban:transfer', { detail: this.value }),
+    );
+  }
+
   @action
   hide() {
     this.visible = false;
@@ -255,6 +263,13 @@ export default class Soroban extends Component {
             {{on "pointercancel" this.endDrag}}
           >
             <span class="soroban-value">{{this.value}}</span>
+            <button
+              type="button"
+              class="soroban-btn"
+              title="Send to answer"
+              aria-label="Send abacus value to the answer box"
+              {{on "click" this.transfer}}
+            >↵</button>
             <button
               type="button"
               class="soroban-btn"
