@@ -25,8 +25,7 @@ export default class Application extends Component {
     <div class="app-shell {{if this.betaMode.enabled 'beta-mode'}}">
       <header class="app-header {{if this.betaMode.enabled 'beta'}}">
         <div class="brand">
-          <LinkTo @route="index" class="brand-link"><AbacusIcon />
-            Sor</LinkTo>
+          <LinkTo @route="index" class="brand-link"><AbacusIcon />Sor</LinkTo>
           <button
             type="button"
             class="brand-o"

@@ -26,8 +26,8 @@ export default class Soroban extends Component {
   @tracked pos = null;
 
   dragState = null;
-  tiltRect = null;
   #onExternalReset = null;
+  #onPointerMove = null;
 
   constructor(owner, args) {
     super(owner, args);
@@ -38,11 +38,14 @@ export default class Soroban extends Component {
     };
     this.#onResize();
     window.addEventListener('resize', this.#onResize);
+    this.#onPointerMove = (event) => this.#tiltToward(event);
+    window.addEventListener('pointermove', this.#onPointerMove);
   }
 
   willDestroy() {
     window.removeEventListener('soroban:reset', this.#onExternalReset);
     window.removeEventListener('resize', this.#onResize);
+    window.removeEventListener('pointermove', this.#onPointerMove);
     super.willDestroy();
   }
 
@@ -163,32 +166,29 @@ export default class Soroban extends Component {
     this.visible = true;
   }
 
-  /** Tilt the 3D frame a few degrees toward the cursor. */
-  @action
-  enterTilt(event) {
+  /** Tilt the 3D frame toward the cursor anywhere on the page. */
+  #tiltToward(event) {
     if (!this.betaMode.enabled) return;
-    // Cache the untransformed frame rect so tilting doesn't feed back into
-    // the pointer math.
-    this.tiltRect = event.currentTarget.getBoundingClientRect();
-  }
-
-  @action
-  tiltFrame(event) {
-    if (!this.betaMode.enabled) return;
-    const rect = this.tiltRect ?? event.currentTarget.getBoundingClientRect();
-    const dx = (event.clientX - rect.left) / rect.width - 0.5;
-    const dy = (event.clientY - rect.top) / rect.height - 0.5;
-    const el = event.currentTarget;
-    el.style.setProperty('--tilt-x', `${(dy * 8).toFixed(2)}deg`);
-    el.style.setProperty('--tilt-y', `${(-dx * 8).toFixed(2)}deg`);
-  }
-
-  @action
-  resetTilt(event) {
-    this.tiltRect = null;
-    const el = event.currentTarget;
-    el.style.setProperty('--tilt-x', '0deg');
-    el.style.setProperty('--tilt-y', '0deg');
+    const frame = document.querySelector('.soroban.is-3d .soroban-frame');
+    const panel = frame?.closest('.soroban');
+    if (!frame || !panel) return;
+    const rect = panel.getBoundingClientRect();
+    const nx = Math.max(
+      -1,
+      Math.min(
+        1,
+        (event.clientX - (rect.left + rect.width / 2)) / (rect.width * 0.75),
+      ),
+    );
+    const ny = Math.max(
+      -1,
+      Math.min(
+        1,
+        (event.clientY - (rect.top + rect.height / 2)) / (rect.height * 0.75),
+      ),
+    );
+    frame.style.setProperty('--tilt-x', `${(ny * 10).toFixed(2)}deg`);
+    frame.style.setProperty('--tilt-y', `${(-nx * 10).toFixed(2)}deg`);
   }
 
   @action
@@ -269,12 +269,7 @@ export default class Soroban extends Component {
             >✕</button>
           </div>
 
-          <div
-            class="soroban-frame"
-            {{on "pointerenter" this.enterTilt}}
-            {{on "pointermove" this.tiltFrame}}
-            {{on "pointerleave" this.resetTilt}}
-          >
+          <div class="soroban-frame">
             {{#each this.rods as |rod|}}
               <div class="soroban-rod">
                 <div class="soroban-heaven">
