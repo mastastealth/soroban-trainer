@@ -576,6 +576,30 @@ export const LEVELS = [
 
 const REVIEW_WINDOW = 4;
 
+/** Largest value each element may ask the student to work with. */
+const ELEMENT_MAX = { water: 99 };
+
+function fitsElement(q, element) {
+  const max = ELEMENT_MAX[element];
+  if (max === undefined) return true;
+  return (
+    Math.abs(q.answer) <= max &&
+    q.operands.every((operand) => Math.abs(operand) <= max)
+  );
+}
+
+/**
+ * Generates a question for `level`, retrying if it would reach past the
+ * session element's column limit (e.g. Water must stay within two digits).
+ */
+function generateFor(level, opts, element) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const q = level.gen(opts);
+    if (fitsElement(q, element)) return q;
+  }
+  return level.gen(opts);
+}
+
 function shuffle(items) {
   for (let i = items.length - 1; i > 0; i -= 1) {
     const j = rand(0, i);
@@ -629,8 +653,8 @@ export function buildPracticeSession({
 
   return Array.from({ length: count }, (_, i) =>
     newSlots.has(i)
-      ? level.gen({ mind, mastery })
-      : pick(reviewPool).gen({ mind }),
+      ? generateFor(level, { mind, mastery }, level.element)
+      : generateFor(pick(reviewPool), { mind }, level.element),
   );
 }
 

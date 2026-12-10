@@ -188,6 +188,7 @@ export default class PracticeSession extends Component {
     this.review = [];
     this.elapsed = 0;
     this.answer = '';
+    window.dispatchEvent(new Event('soroban:reset'));
     this.#mind = this.mindMode.enabled;
     this.questionsList = buildPracticeSession({
       level: this.level,
