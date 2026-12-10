@@ -5,6 +5,7 @@ import { pageTitle } from 'ember-page-title';
 import { LinkTo } from '@ember/routing';
 import { on } from '@ember/modifier';
 import Soroban from 'soroban-trainer/components/soroban';
+import AbacusIcon from 'soroban-trainer/components/abacus-icon';
 
 /**
  * Application route component (RFC 1046). A class-backed template gets `this`
@@ -24,7 +25,8 @@ export default class Application extends Component {
     <div class="app-shell {{if this.betaMode.enabled 'beta-mode'}}">
       <header class="app-header {{if this.betaMode.enabled 'beta'}}">
         <div class="brand">
-          <LinkTo @route="index" class="brand-link">🧮 Sor</LinkTo>
+          <LinkTo @route="index" class="brand-link"><AbacusIcon />
+            Sor</LinkTo>
           <button
             type="button"
             class="brand-o"

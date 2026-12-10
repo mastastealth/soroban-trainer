@@ -5,6 +5,7 @@ import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { playBeadClick, playReset } from '../utils/sounds';
 import { service } from '@ember/service';
+import AbacusIcon from 'soroban-trainer/components/abacus-icon';
 
 const RODS = 4;
 const EARTH_BEADS = 4;
@@ -25,6 +26,7 @@ export default class Soroban extends Component {
   @tracked pos = null;
 
   dragState = null;
+  tiltRect = null;
   #onExternalReset = null;
 
   constructor(owner, args) {
@@ -161,6 +163,34 @@ export default class Soroban extends Component {
     this.visible = true;
   }
 
+  /** Tilt the 3D frame a few degrees toward the cursor. */
+  @action
+  enterTilt(event) {
+    if (!this.betaMode.enabled) return;
+    // Cache the untransformed frame rect so tilting doesn't feed back into
+    // the pointer math.
+    this.tiltRect = event.currentTarget.getBoundingClientRect();
+  }
+
+  @action
+  tiltFrame(event) {
+    if (!this.betaMode.enabled) return;
+    const rect = this.tiltRect ?? event.currentTarget.getBoundingClientRect();
+    const dx = (event.clientX - rect.left) / rect.width - 0.5;
+    const dy = (event.clientY - rect.top) / rect.height - 0.5;
+    const el = event.currentTarget;
+    el.style.setProperty('--tilt-x', `${(dy * 8).toFixed(2)}deg`);
+    el.style.setProperty('--tilt-y', `${(-dx * 8).toFixed(2)}deg`);
+  }
+
+  @action
+  resetTilt(event) {
+    this.tiltRect = null;
+    const el = event.currentTarget;
+    el.style.setProperty('--tilt-x', '0deg');
+    el.style.setProperty('--tilt-y', '0deg');
+  }
+
   @action
   startDrag(event) {
     // let the header buttons keep their clicks; only the bare bar drags
@@ -206,7 +236,7 @@ export default class Soroban extends Component {
           style={{this.scaleStyle}}
           {{on "click" this.show}}
           aria-label="Show soroban"
-        >🧮</button>
+        ><AbacusIcon /></button>
       {{/unless}}
 
       {{#if this.visible}}
@@ -239,7 +269,12 @@ export default class Soroban extends Component {
             >✕</button>
           </div>
 
-          <div class="soroban-frame">
+          <div
+            class="soroban-frame"
+            {{on "pointerenter" this.enterTilt}}
+            {{on "pointermove" this.tiltFrame}}
+            {{on "pointerleave" this.resetTilt}}
+          >
             {{#each this.rods as |rod|}}
               <div class="soroban-rod">
                 <div class="soroban-heaven">
@@ -266,7 +301,6 @@ export default class Soroban extends Component {
               </div>
             {{/each}}
           </div>
-          <div class="soroban-hint">Tap beads to count • drag by the top bar</div>
         </div>
       {{/if}}
     {{/unless}}
