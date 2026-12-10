@@ -6,7 +6,7 @@ import { LinkTo } from '@ember/routing';
 import { modifier } from 'ember-modifier';
 import { eq } from 'ember-truth-helpers';
 import { service } from '@ember/service';
-import { ELEMENTS, LEVELS, OP_SIGNS } from '../utils/questions';
+import { ELEMENTS, LEVELS, OP_SIGNS, elementMax } from '../utils/questions';
 import { shake } from '../utils/fx';
 
 /** Two questions per stage, one on Fire. */
@@ -70,7 +70,8 @@ export default class AssessmentQuiz extends Component {
   }
 
   #nextQuestion() {
-    this.question = this.level.gen();
+    const max = elementMax(this.level.element);
+    this.question = this.level.gen(max === undefined ? {} : { max });
     this.answer = '';
   }
 

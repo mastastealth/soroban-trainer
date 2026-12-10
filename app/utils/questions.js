@@ -139,6 +139,7 @@ function genTwoDigitNoCarry(opts = {}) {
 function genCarryStage(digits, opts = {}) {
   const mind = !!opts.mind;
   const mastery = opts.mastery ?? 0;
+  const max = opts.max ?? Infinity;
   const L = mind ? 2 : mastery >= 0.6 ? 3 : rand(2, 3);
   const extraOperands =
     mastery >= 0.8
@@ -156,7 +157,9 @@ function genCarryStage(digits, opts = {}) {
       if (total.length > L) break; // keep every operand within stage width
       const b = buildCarryOperand(total, () => pick(targets));
       if (!b) break;
-      total = simulateAdd(total, b).digits;
+      const next = simulateAdd(total, b).digits;
+      if (fromDigits(next) > max) break;
+      total = next;
       operands.push(fromDigits(b));
     }
     return { firstOperand, operands };
@@ -299,14 +302,16 @@ function genCascadeBorrow(opts = {}) {
 function genLongAddition(opts = {}) {
   const mind = !!opts.mind;
   const mastery = opts.mastery ?? 0;
+  const max = opts.max ?? Infinity;
   const terms = mastery >= 0.6 ? rand(4, 5) : rand(3, 5);
-  const digits = mind
-    ? 2
-    : mastery >= 0.6
-      ? rand(2, 3)
-      : terms <= 3
+  const digits =
+    mind || max <= 999
+      ? 2
+      : mastery >= 0.6
         ? rand(2, 3)
-        : 2;
+        : terms <= 3
+          ? rand(2, 3)
+          : 2;
   const operands = Array.from({ length: terms }, () =>
     nDigits(digits, 10 ** (digits - 1)),
   );
@@ -577,10 +582,14 @@ export const LEVELS = [
 const REVIEW_WINDOW = 4;
 
 /** Largest value each element may ask the student to work with. */
-const ELEMENT_MAX = { water: 99 };
+const ELEMENT_MAX = { water: 99, earth: 999 };
+
+export function elementMax(element) {
+  return ELEMENT_MAX[element];
+}
 
 function fitsElement(q, element) {
-  const max = ELEMENT_MAX[element];
+  const max = elementMax(element);
   if (max === undefined) return true;
   return (
     Math.abs(q.answer) <= max &&
@@ -653,8 +662,16 @@ export function buildPracticeSession({
 
   return Array.from({ length: count }, (_, i) =>
     newSlots.has(i)
-      ? generateFor(level, { mind, mastery }, level.element)
-      : generateFor(pick(reviewPool), { mind }, level.element),
+      ? generateFor(
+          level,
+          { mind, mastery, max: elementMax(level.element) },
+          level.element,
+        )
+      : generateFor(
+          pick(reviewPool),
+          { mind, max: elementMax(level.element) },
+          level.element,
+        ),
   );
 }
 
