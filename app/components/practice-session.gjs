@@ -30,6 +30,14 @@ const autofocus = modifier((el, [question]) => {
   if (question) el.focus({ preventScroll: true });
 });
 
+// Celebrate an unlock: burst now, then again every `interval` ms on screen.
+const confettiEvery = modifier((el, [interval = 4000]) => {
+  const fire = () => burstFrom(el, { count: 20 });
+  fire();
+  const timer = setInterval(fire, interval);
+  return () => clearInterval(timer);
+});
+
 /**
  * One timed practice round: pick a question count, press Start, answer each
  * question with instant right/wrong feedback, and get a session summary with
@@ -482,7 +490,8 @@ export default class PracticeSession extends Component {
               all-time!</p>
           {{/if}}
           {{#if this.result.unlockedNext}}
-            <p class="unlock-banner">🔓 New level unlocked!</p>
+            <p class="unlock-banner" {{confettiEvery 4000}}>🔓 New level
+              unlocked!</p>
           {{/if}}
           {{#if
             (and this.hasNextLevel (lt this.result.passes PASSES_PER_LEVEL))
