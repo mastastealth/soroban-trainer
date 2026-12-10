@@ -1,0 +1,48 @@
+import Component from '@glimmer/component';
+import { action } from '@ember/object';
+import { service } from '@ember/service';
+import { pageTitle } from 'ember-page-title';
+import { LinkTo } from '@ember/routing';
+import { on } from '@ember/modifier';
+import Soroban from 'soroban-trainer/components/soroban';
+
+/**
+ * App chrome: header, main outlet and the floating soroban. Lives in a
+ * component so the Beta Mode service is reachable from the template.
+ */
+export default class AppChrome extends Component {
+  @service betaMode;
+
+  @action
+  toggleBeta() {
+    this.betaMode.toggle();
+  }
+
+  <template>
+    {{pageTitle "Soroban Trainer"}}
+
+    <div class="app-shell {{if this.betaMode.enabled 'beta-mode'}}">
+      <header class="app-header {{if this.betaMode.enabled 'beta'}}">
+        <div class="brand">
+          <LinkTo @route="index" class="brand-link">🧮 Sor</LinkTo>
+          <button
+            type="button"
+            class="brand-o"
+            aria-label="Toggle beta mode"
+            {{on "click" this.toggleBeta}}
+          >o</button>
+          <LinkTo @route="index" class="brand-link">ban Trainer</LinkTo>
+        </div>
+        <nav>
+          <LinkTo @route="index">Home</LinkTo>
+          <LinkTo @route="assessment">Placement</LinkTo>
+        </nav>
+      </header>
+      <main class="app-main">
+        {{yield}}
+      </main>
+    </div>
+
+    <Soroban />
+  </template>
+}
