@@ -5,14 +5,24 @@
  * OGG sources for Safari.
  */
 import { Howl } from 'howler';
+import config from 'soroban-trainer/config/environment';
+
+// Sounds live under the app's rootURL (e.g. /soroban-trainer/sounds on Pages).
+const base = config.rootURL.endsWith('/')
+  ? config.rootURL
+  : `${config.rootURL}/`;
+const soundSources = (name) => [
+  `${base}sounds/${name}.ogg`,
+  `${base}sounds/${name}.mp3`,
+];
 
 const beadClick = new Howl({
-  src: ['/sounds/bead-click.ogg', '/sounds/bead-click.mp3'],
+  src: soundSources('bead-click'),
   volume: 0.5,
 });
 
 const resetSweep = new Howl({
-  src: ['/sounds/reset.ogg', '/sounds/reset.mp3'],
+  src: soundSources('reset'),
   volume: 0.5,
 });
 
