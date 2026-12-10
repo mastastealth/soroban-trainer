@@ -16,6 +16,7 @@ const EARTH_BEADS = 4;
  */
 export default class Soroban extends Component {
   @service mindMode;
+  @service betaMode;
 
   @tracked heavenDown = Array(RODS).fill(false);
   @tracked earthUp = Array(RODS).fill(0);
@@ -210,7 +211,7 @@ export default class Soroban extends Component {
 
       {{#if this.visible}}
         <div
-          class="soroban"
+          class="soroban {{if this.betaMode.enabled 'is-3d'}}"
           style={{this.panelStyle}}
           role="group"
           aria-label="Digital soroban"

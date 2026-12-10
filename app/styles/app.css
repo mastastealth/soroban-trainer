@@ -828,6 +828,93 @@ h2 {
   cursor: pointer;
 }
 
+/* ---------- beta 3D abacus ---------- */
+
+.soroban.is-3d {
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 20%), transparent 38%),
+    linear-gradient(160deg, #8f5d34, #57331a);
+  box-shadow:
+    0 calc(var(--sb) * 16px) calc(var(--sb) * 32px) rgb(0 0 0 / 45%),
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    inset 0 calc(var(--sb) * -3px) calc(var(--sb) * 6px) rgb(0 0 0 / 30%);
+}
+
+.soroban.is-3d .soroban-value {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 45%);
+}
+
+.soroban.is-3d .soroban-frame {
+  transform: perspective(calc(var(--sb) * 900px)) rotateX(10deg) rotateY(-4deg);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  background: linear-gradient(165deg, #d8a76e, #b8814e 55%, #966534);
+  box-shadow:
+    inset 0 calc(var(--sb) * 2px) 0 rgb(255 255 255 / 35%),
+    inset 0 calc(var(--sb) * -3px) calc(var(--sb) * 5px) rgb(0 0 0 / 32%),
+    0 calc(var(--sb) * 9px) calc(var(--sb) * 16px) rgb(0 0 0 / 38%);
+}
+
+.soroban.is-3d .soroban-rod {
+  background: linear-gradient(
+    90deg,
+    #c99a60,
+    #f5ddaa 18%,
+    #fbe9c2 50%,
+    #efd09a 82%,
+    #c4955b
+  );
+  box-shadow:
+    inset 0 0 calc(var(--sb) * 6px) rgb(104 66 30 / 45%),
+    inset 0 calc(var(--sb) * 1px) 0 rgb(255 255 255 / 40%);
+}
+
+.soroban.is-3d .soroban-beam {
+  background: linear-gradient(#6f4b2a, #432a15 60%, #2d1b0d);
+  box-shadow:
+    0 calc(var(--sb) * 2px) calc(var(--sb) * 3px) rgb(0 0 0 / 40%),
+    inset 0 1px 0 rgb(255 255 255 / 22%);
+}
+
+.soroban.is-3d .bead {
+  background: radial-gradient(
+    ellipse at 30% 22%,
+    #a68b78,
+    #5f4c3f 45%,
+    #241c16 100%
+  );
+  box-shadow:
+    inset 0 calc(var(--sb) * -3px) calc(var(--sb) * 6px) rgb(0 0 0 / 45%),
+    inset 0 calc(var(--sb) * 3px) calc(var(--sb) * 4px) rgb(255 255 255 / 28%),
+    0 calc(var(--sb) * 3px) calc(var(--sb) * 6px) rgb(0 0 0 / 35%);
+}
+
+.soroban.is-3d .bead::after {
+  content: "";
+  position: absolute;
+  inset: 16% 24% 58% 16%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgb(255 255 255 / 80%),
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.soroban.is-3d .bead.heaven {
+  background: radial-gradient(
+    ellipse at 30% 22%,
+    #ffb0a3,
+    #c1553f 48%,
+    #661b12 100%
+  );
+}
+
+.soroban.is-3d .bead:active {
+  filter: brightness(1.2);
+}
+
 /* ---------- elements ---------- */
 
 .element-block {
