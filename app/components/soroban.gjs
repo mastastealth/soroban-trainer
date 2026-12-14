@@ -112,11 +112,11 @@ export default class Soroban extends Component {
               EARTH_PAD -
               EARTH_BEAD_H -
               (EARTH_BEADS - 1 - bead) * EARTH_STEP;
-          return { index: bead, style: `top:${top}px;` };
+          return { index: bead, style: `--bead-y:${top}px;` };
         });
         return {
           index,
-          heavenStyle: `top:${heavenDown ? HEAVEN_DOWN : HEAVEN_REST}px;`,
+          heavenStyle: `--bead-y:${heavenDown ? HEAVEN_DOWN : HEAVEN_REST}px;`,
           earthBeads,
         };
       });

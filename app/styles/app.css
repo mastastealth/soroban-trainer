@@ -794,6 +794,7 @@ h2 {
 
 .bead {
   position: absolute;
+  top: var(--bead-y, 0);
   border: none;
   padding: 0;
   cursor: pointer;
@@ -872,22 +873,11 @@ h2 {
   will-change: transform;
   background: linear-gradient(165deg, #d8a76e, #b8814e 55%, #966534);
   box-shadow:
+    inset 0 0 0 calc(var(--sb) * 2px) rgb(74 43 20 / 55%),
+    inset 0 0 calc(var(--sb) * 12px) rgb(0 0 0 / 32%),
     inset 0 calc(var(--sb) * 2px) 0 rgb(255 255 255 / 35%),
     inset 0 calc(var(--sb) * -3px) calc(var(--sb) * 5px) rgb(0 0 0 / 32%),
     0 calc(var(--sb) * 9px) calc(var(--sb) * 16px) rgb(0 0 0 / 38%);
-}
-
-.soroban.is-3d .soroban-frame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 calc(var(--sb) * 2px) rgb(74 43 20 / 55%),
-    inset 0 calc(var(--sb) * 5px) calc(var(--sb) * 9px) rgb(0 0 0 / 30%);
-  transform: translateZ(calc(var(--sb) * 8px));
-  pointer-events: none;
 }
 
 .soroban.is-3d .frame-face {
@@ -964,6 +954,16 @@ h2 {
 .soroban.is-3d .soroban-rod {
   overflow: visible;
   transform-style: preserve-3d;
+  background: transparent;
+}
+
+.soroban.is-3d .soroban-rod::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  transform: translateZ(calc(var(--sb) * -10px));
   background: linear-gradient(
     90deg,
     #c99a60,
@@ -994,12 +994,14 @@ h2 {
 }
 
 .soroban.is-3d .bead {
-  --bw: calc(var(--sb) * 24px);
-  --bh: calc(var(--sb) * 18px);
-  --bd: calc(var(--sb) * 14px);
+  --bw: calc(var(--sb) * 22px);
+  --bh: calc(var(--sb) * 20px);
+  --bd: calc(var(--sb) * 15px);
 
+  top: 0;
+  transform: translateY(var(--bead-y, 0));
   transition:
-    top 0.22s cubic-bezier(0.22, 0.8, 0.3, 1),
+    transform 0.22s cubic-bezier(0.22, 0.8, 0.3, 1),
     filter 0.12s ease;
   background: none;
   box-shadow: none;
@@ -1016,7 +1018,20 @@ h2 {
   height: var(--bh);
   margin-top: calc(var(--bh) / -2);
   margin-left: calc(var(--bw) / -2);
-  border-radius: 50%;
+  clip-path: polygon(
+    50% 0%,
+    74% 10%,
+    92% 30%,
+    100% 50%,
+    92% 70%,
+    74% 90%,
+    50% 100%,
+    26% 90%,
+    8% 70%,
+    0% 50%,
+    8% 30%,
+    26% 10%
+  );
   pointer-events: none;
   background: color-mix(
     in srgb,
@@ -1034,14 +1049,34 @@ h2 {
   height: var(--bh);
   margin-top: calc(var(--bh) / -2);
   margin-left: calc(var(--bw) / -2);
-  border-radius: 50%;
+  clip-path: polygon(
+    50% 0%,
+    74% 10%,
+    92% 30%,
+    100% 50%,
+    92% 70%,
+    74% 90%,
+    50% 100%,
+    26% 90%,
+    8% 70%,
+    0% 50%,
+    8% 30%,
+    26% 10%
+  );
   pointer-events: none;
   transform: translateZ(calc(var(--bd) / 2 + 1px));
-  background: radial-gradient(
-    ellipse at 32% 26%,
-    rgb(255 255 255 / 55%),
-    transparent 45%
-  );
+  background:
+    radial-gradient(
+      ellipse at 34% 24%,
+      rgb(255 255 255 / 50%),
+      transparent 38%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 44%,
+      rgb(255 255 255 / 22%) 50%,
+      transparent 56%
+    );
 }
 
 .soroban.is-3d .bead.earth {
