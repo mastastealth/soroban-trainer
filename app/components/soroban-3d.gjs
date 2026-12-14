@@ -48,6 +48,9 @@ export default class Soroban3D extends Component {
   currentElement = null;
   earthMaterial = null;
   heavenMaterial = null;
+  highlightSource = null;
+  highlightSet = null;
+  highlightMaterial = null;
   #canvas = null;
   #handlers = {};
 
@@ -240,13 +243,28 @@ export default class Soroban3D extends Component {
       new THREE.Vector2(2, BEAD_H / 2),
     ];
     const geometry = new THREE.LatheGeometry(profile, 20);
+    const glowGeometry = new THREE.TorusGeometry(BEAD_R + 2.5, 1.1, 8, 48);
+    this.highlightMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffe36e,
+      transparent: true,
+      opacity: 0.8,
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
 
     const addBead = (rod, kind, bead, material) => {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.position.set(this.#rodX(rod), 0, 0);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.userData = { kind, rod, bead };
+      const key = kind === 'heaven' ? `h:${rod}` : `e:${rod}:${bead}`;
+      mesh.userData = { kind, rod, bead, key };
+      const ring = new THREE.Mesh(glowGeometry, this.highlightMaterial);
+      ring.visible = false;
+      ring.renderOrder = 20;
+      mesh.add(ring);
+      mesh.userData.ring = ring;
       this.beads.push(mesh);
       this.group.add(mesh);
     };
@@ -282,20 +300,46 @@ export default class Soroban3D extends Component {
     this.heavenMaterial?.color.setHex(palette.heaven);
   }
 
+  #applyHighlights() {
+    if (this.highlightSource !== this.args.highlight) {
+      this.highlightSource = this.args.highlight;
+      this.highlightSet = new Set(this.args.highlight ?? []);
+    }
+    const pulse = 0.55 + 0.45 * Math.sin(performance.now() / 140);
+    let any = false;
+    for (const mesh of this.beads) {
+      const ring = mesh.userData.ring;
+      const glow = !!this.highlightSet?.has(mesh.userData.key);
+      ring.visible = glow;
+      if (glow) {
+        any = true;
+        ring.scale.setScalar(1 + 0.06 * pulse);
+      }
+    }
+    if (any && this.highlightMaterial) {
+      this.highlightMaterial.opacity = 0.45 + 0.4 * pulse;
+    }
+  }
+
   #animate() {
     this.#applyPalette();
+    this.#applyHighlights();
     for (const mesh of this.beads) {
       const { kind, rod, bead } = mesh.userData;
       const target =
         kind === 'heaven'
           ? this.#heavenY(this.args.heavenDown[rod])
           : this.#earthY(bead, bead < this.args.earthUp[rod]);
-      mesh.position.y += (target - mesh.position.y) * 0.18;
+      const diff = target - mesh.position.y;
+      if (Math.abs(diff) > 0.05) mesh.position.y += diff * 0.18;
+      else mesh.position.y = target;
     }
-    this.group.rotation.x +=
-      (-0.14 + this.tilt.x - this.group.rotation.x) * 0.1;
-    this.group.rotation.y +=
-      (-0.08 + this.tilt.y - this.group.rotation.y) * 0.1;
+    if (performance.now() > this.freezeTiltUntil) {
+      this.group.rotation.x +=
+        (0.44 + this.tilt.x - this.group.rotation.x) * 0.1;
+      this.group.rotation.y +=
+        (-0.28 + this.tilt.y - this.group.rotation.y) * 0.1;
+    }
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -328,6 +372,7 @@ export default class Soroban3D extends Component {
   }
 
   #updateTilt(event) {
+    if (this.args.tilt === false) return;
     const rect = this.#canvas.getBoundingClientRect();
     const nx = (event.clientX - (rect.left + rect.width / 2)) / rect.width;
     const ny = (event.clientY - (rect.top + rect.height / 2)) / rect.height;

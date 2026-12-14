@@ -181,3 +181,21 @@ export const TUTORIALS = {
     ],
   ),
 };
+
+/** Bead keys that differ between two demo values, for the pre-move glow. */
+export function beadDiff(fromValue, toValue) {
+  const from = beadsFor(fromValue);
+  const to = beadsFor(toValue);
+  const keys = [];
+  for (let rod = 0; rod < 5; rod += 1) {
+    if (from.heavenDown[rod] !== to.heavenDown[rod]) {
+      keys.push(`h:${rod}`);
+    }
+    for (let bead = 0; bead < 4; bead += 1) {
+      const wasRaised = bead < from.earthUp[rod];
+      const willRaise = bead < to.earthUp[rod];
+      if (wasRaised !== willRaise) keys.push(`e:${rod}:${bead}`);
+    }
+  }
+  return keys;
+}

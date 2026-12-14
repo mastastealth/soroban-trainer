@@ -1455,10 +1455,10 @@ h2 {
 
 .tutorial-board {
   position: relative;
-  width: min(680px, 100%);
+  width: min(80vw, 1000px);
   max-height: 92vh;
   overflow: auto;
-  padding: 1.5rem 1.7rem 1.2rem;
+  padding: 1.7rem 2rem 1.3rem;
   border: 12px solid #5b3a22;
   border-radius: 18px;
   color: #f4f1e6;
@@ -1480,13 +1480,13 @@ h2 {
 .tutorial-board h2 {
   margin: 0.1rem 0 0.4rem;
   color: #fff;
-  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
 }
 
 .tutorial-kicker {
   margin: 0;
   color: #9fc7ae;
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1495,7 +1495,7 @@ h2 {
 .tutorial-intro {
   margin: 0 0 0.9rem;
   color: #d8e6dc;
-  font-size: 1rem;
+  font-size: 1.15rem;
 }
 
 .tutorial-close {
@@ -1515,7 +1515,7 @@ h2 {
 }
 
 .tutorial-abacus {
-  --sb: 1.15;
+  --sb: 1.35;
 
   display: grid;
   place-items: center;
@@ -1528,7 +1528,7 @@ h2 {
   padding-left: 0.8rem;
   border-left: 3px solid rgb(255 255 255 / 30%);
   color: #fffdf4;
-  font-size: 1.05rem;
+  font-size: 1.2rem;
 }
 
 .tutorial-controls {
@@ -1561,7 +1561,7 @@ h2 {
 .tutorial-step {
   margin-left: auto;
   color: #a9c4b2;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
 }
 
 @media (width <= 520px) {
@@ -1571,6 +1571,6 @@ h2 {
   }
 
   .tutorial-abacus {
-    --sb: 1;
+    --sb: 1.1;
   }
 }

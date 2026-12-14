@@ -3,7 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
 import Soroban3D from 'soroban-trainer/components/soroban-3d';
-import { beadsFor } from '../utils/tutorials';
+import { beadDiff, beadsFor } from '../utils/tutorials';
 
 /**
  * Chalkboard lesson modal. Steps through a worked example on a private 3D
@@ -13,6 +13,7 @@ export default class TutorialModal extends Component {
   @tracked step = 0;
   @tracked playing = false;
   @tracked speaking = false;
+  @tracked highlighting = false;
   timer = null;
   #onKeydown = null;
 
@@ -39,6 +40,13 @@ export default class TutorialModal extends Component {
     return beadsFor(this.currentStep.value);
   }
 
+  get highlightKeys() {
+    if (!this.highlighting) return [];
+    const next = this.args.tutorial.steps[this.step + 1];
+    if (!next) return [];
+    return beadDiff(this.currentStep.value, next.value);
+  }
+
   get stepLabel() {
     return `Step ${this.step + 1} / ${this.args.tutorial.steps.length}`;
   }
@@ -52,18 +60,23 @@ export default class TutorialModal extends Component {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       if (this.step < this.args.tutorial.steps.length - 1) {
-        this.step += 1;
-        this.#schedule();
+        this.highlighting = true;
+        this.timer = setTimeout(() => {
+          this.step += 1;
+          this.highlighting = false;
+          this.#schedule();
+        }, 750);
       } else {
         this.playing = false;
       }
-    }, 1700);
+    }, 1050);
   }
 
   @action
   play() {
     clearTimeout(this.timer);
     this.step = 0;
+    this.highlighting = false;
     this.playing = true;
     this.#schedule();
   }
@@ -109,6 +122,8 @@ export default class TutorialModal extends Component {
             @heavenDown={{this.demo.heavenDown}}
             @earthUp={{this.demo.earthUp}}
             @element={{@element}}
+            @highlight={{this.highlightKeys}}
+            @tilt={{false}}
             @interactive={{false}}
           />
         </div>
