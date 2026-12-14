@@ -16,9 +16,8 @@ const ROD_SPACING = (FRAME_W - BAR * 2) / RODS;
 const BEAD_H = 18;
 const BEAD_R = 13;
 
-const attachThree = modifier((canvas, [component]) => {
-  component.attach(canvas);
-  return () => component.detach();
+const attachThree = modifier((canvas, [lifecycle]) => {
+  lifecycle.attach(canvas);
 });
 
 /**
@@ -41,9 +40,22 @@ export default class Soroban3D extends Component {
   #canvas = null;
   #handlers = {};
 
+  constructor(owner, args) {
+    super(owner, args);
+    this.lifecycle = {
+      attach: this.attach.bind(this),
+      detach: this.detach.bind(this),
+    };
+  }
+
   attach(canvas) {
+    // The modifier can re-run when parent state changes; never rebuild the
+    // scene while the same canvas is already live.
+    if (this.#canvas === canvas && this.renderer) return;
+    if (this.renderer) this.detach();
     this.#canvas = canvas;
-    const width = canvas.clientWidth || 160;
+    this.beads = [];
+    const width = canvas.clientWidth || 170;
     const height = canvas.clientHeight || 145;
 
     this.renderer = new THREE.WebGLRenderer({
@@ -93,6 +105,11 @@ export default class Soroban3D extends Component {
     loop();
   }
 
+  willDestroy() {
+    this.detach();
+    super.willDestroy();
+  }
+
   detach() {
     cancelAnimationFrame(this.frameId);
     this.resizeObserver?.disconnect();
@@ -114,6 +131,12 @@ export default class Soroban3D extends Component {
       }
     });
     this.renderer?.dispose();
+    this.renderer = null;
+    this.scene = null;
+    this.camera = null;
+    this.group = null;
+    this.beads = [];
+    this.#canvas = null;
   }
 
   #buildLights() {
@@ -294,7 +317,7 @@ export default class Soroban3D extends Component {
         class="soroban-3d-canvas"
         tabindex="0"
         aria-label="3D soroban"
-        {{attachThree this}}
+        {{attachThree this.lifecycle}}
       ></canvas>
     </div>
   </template>
