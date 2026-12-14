@@ -312,8 +312,8 @@ export default class Soroban3D extends Component {
     const elapsed = this.highlightStartedAt
       ? Math.min(1, (performance.now() - this.highlightStartedAt) / 750)
       : 1;
-    // Two full pulses across the 750ms pre-move glow.
-    const pulse = 0.5 - 0.5 * Math.cos(elapsed * Math.PI * 4);
+    // Three full pulses across the 750ms pre-move glow.
+    const pulse = 0.5 - 0.5 * Math.cos(elapsed * Math.PI * 6);
     let any = false;
     for (const mesh of this.beads) {
       const ring = mesh.userData.ring;
