@@ -6,7 +6,7 @@ import { fn } from '@ember/helper';
 import { playBeadClick, playReset } from '../utils/sounds';
 import { service } from '@ember/service';
 import AbacusIcon from 'soroban-trainer/components/abacus-icon';
-import BeadFaces from 'soroban-trainer/components/bead-faces';
+import Soroban3D from 'soroban-trainer/components/soroban-3d';
 
 const RODS = 5;
 const EARTH_BEADS = 4;
@@ -28,7 +28,6 @@ export default class Soroban extends Component {
 
   dragState = null;
   #onExternalReset = null;
-  #onPointerMove = null;
   #onKeydown = null;
 
   constructor(owner, args) {
@@ -40,11 +39,13 @@ export default class Soroban extends Component {
     };
     this.#onResize();
     window.addEventListener('resize', this.#onResize);
-    this.#onPointerMove = (event) => this.#tiltToward(event);
-    window.addEventListener('pointermove', this.#onPointerMove);
     this.#onKeydown = (event) => {
       if (event.key !== 'Enter') return;
-      if (!document.activeElement?.classList?.contains('bead')) return;
+      const focused = document.activeElement;
+      const onBead =
+        focused?.classList?.contains('bead') ||
+        focused?.classList?.contains('soroban-3d-canvas');
+      if (!onBead) return;
       event.preventDefault();
       this.transfer();
     };
@@ -54,7 +55,6 @@ export default class Soroban extends Component {
   willDestroy() {
     window.removeEventListener('soroban:reset', this.#onExternalReset);
     window.removeEventListener('resize', this.#onResize);
-    window.removeEventListener('pointermove', this.#onPointerMove);
     window.removeEventListener('keydown', this.#onKeydown);
     super.willDestroy();
   }
@@ -188,31 +188,6 @@ export default class Soroban extends Component {
     this.visible = true;
   }
 
-  /** Tilt the 3D frame toward the cursor anywhere on the page. */
-  #tiltToward(event) {
-    if (!this.betaMode.enabled) return;
-    const frame = document.querySelector('.soroban.is-3d .soroban-frame');
-    const panel = frame?.closest('.soroban');
-    if (!frame || !panel) return;
-    const rect = panel.getBoundingClientRect();
-    const nx = Math.max(
-      -1,
-      Math.min(
-        1,
-        (event.clientX - (rect.left + rect.width / 2)) / (rect.width * 0.75),
-      ),
-    );
-    const ny = Math.max(
-      -1,
-      Math.min(
-        1,
-        (event.clientY - (rect.top + rect.height / 2)) / (rect.height * 0.75),
-      ),
-    );
-    frame.style.setProperty('--tilt-x', `${(ny * 10).toFixed(2)}deg`);
-    frame.style.setProperty('--tilt-y', `${(-nx * 10).toFixed(2)}deg`);
-  }
-
   @action
   startDrag(event) {
     // let the header buttons keep their clicks; only the bare bar drags
@@ -298,39 +273,42 @@ export default class Soroban extends Component {
             >✕</button>
           </div>
 
-          <div class="soroban-frame">
-            <span class="frame-face back"></span>
-            <span class="frame-face left"></span>
-            <span class="frame-face right"></span>
-            <span class="frame-face top"></span>
-            <span class="frame-face bottom"></span>
-            {{#each this.rods key="index" as |rod|}}
-              <div class="soroban-rod">
-                <span class="soroban-axle"></span>
-                <div class="soroban-heaven">
-                  <button
-                    type="button"
-                    style={{rod.heavenStyle}}
-                    class="bead heaven"
-                    {{on "click" (fn this.toggleHeaven rod.index)}}
-                    aria-label="Heaven bead, rod {{rod.index}}"
-                  ><BeadFaces /></button>
-                </div>
-                <div class="soroban-beam"></div>
-                <div class="soroban-earth">
-                  {{#each rod.earthBeads key="index" as |bead|}}
+          {{#if this.betaMode.enabled}}
+            <Soroban3D
+              @heavenDown={{this.heavenDown}}
+              @earthUp={{this.earthUp}}
+              @onHeaven={{this.toggleHeaven}}
+              @onEarth={{this.tapEarth}}
+            />
+          {{else}}
+            <div class="soroban-frame">
+              {{#each this.rods key="index" as |rod|}}
+                <div class="soroban-rod">
+                  <div class="soroban-heaven">
                     <button
                       type="button"
-                      style={{bead.style}}
-                      class="bead earth"
-                      {{on "click" (fn this.tapEarth rod.index bead.index)}}
-                      aria-label="Earth bead {{bead.index}}, rod {{rod.index}}"
-                    ><BeadFaces /></button>
-                  {{/each}}
+                      style={{rod.heavenStyle}}
+                      class="bead heaven"
+                      {{on "click" (fn this.toggleHeaven rod.index)}}
+                      aria-label="Heaven bead, rod {{rod.index}}"
+                    ></button>
+                  </div>
+                  <div class="soroban-beam"></div>
+                  <div class="soroban-earth">
+                    {{#each rod.earthBeads key="index" as |bead|}}
+                      <button
+                        type="button"
+                        style={{bead.style}}
+                        class="bead earth"
+                        {{on "click" (fn this.tapEarth rod.index bead.index)}}
+                        aria-label="Earth bead {{bead.index}}, rod {{rod.index}}"
+                      ></button>
+                    {{/each}}
+                  </div>
                 </div>
-              </div>
-            {{/each}}
-          </div>
+              {{/each}}
+            </div>
+          {{/if}}
         </div>
       {{/if}}
     {{/unless}}

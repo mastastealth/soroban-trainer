@@ -94,7 +94,8 @@
   "dependencies": {
     "howler": "^2.2.4",
     "kitten-tts-js": "^0.1.2",
-    "onnxruntime-web": "^1.27.0"
+    "onnxruntime-web": "^1.27.0",
+    "three": "^0.187.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

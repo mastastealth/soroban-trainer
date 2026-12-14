@@ -844,6 +844,30 @@ h2 {
   cursor: pointer;
 }
 
+/* ---------- three.js beta abacus ---------- */
+
+.soroban-3d-frame {
+  width: calc(var(--sb) * 160px);
+  height: calc(var(--sb) * 145px);
+  border-radius: calc(var(--sb) * 8px);
+  overflow: hidden;
+}
+
+.soroban-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+  outline: none;
+}
+
+.soroban-3d-canvas:focus-visible {
+  border-radius: inherit;
+  outline: calc(var(--sb) * 2px) solid #ffd166;
+  outline-offset: calc(var(--sb) * -2px);
+}
+
 /* ---------- beta 3D abacus ---------- */
 
 .soroban.is-3d {

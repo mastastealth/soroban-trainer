@@ -1,0 +1,283 @@
+import Component from '@glimmer/component';
+import { modifier } from 'ember-modifier';
+import * as THREE from 'three';
+
+const RODS = 5;
+const FRAME_W = 160;
+const FRAME_H = 145;
+const FRAME_D = 20;
+const BAR = 6;
+const INNER_TOP = FRAME_H / 2 - BAR;
+const HEAVEN_H = 32;
+const BEAM_H = 5;
+const BEAM_TOP = INNER_TOP - HEAVEN_H;
+const EARTH_TOP = BEAM_TOP - BEAM_H;
+const ROD_SPACING = (FRAME_W - BAR * 2) / RODS;
+const BEAD_H = 18;
+const BEAD_R = 13;
+
+const attachThree = modifier((canvas, [component]) => {
+  component.attach(canvas);
+  return () => component.detach();
+});
+
+/**
+ * three.js soroban board: real lathed bicone beads on cylinders inside a
+ * volumetric wooden frame. Clicking a bead drives the same Ember actions as
+ * the 2D board, so the value/transfer logic stays shared.
+ */
+export default class Soroban3D extends Component {
+  renderer = null;
+  scene = null;
+  camera = null;
+  group = null;
+  raycaster = null;
+  pointer = null;
+  beads = [];
+  frameId = null;
+  resizeObserver = null;
+  tilt = { x: 0, y: 0 };
+  #canvas = null;
+  #handlers = {};
+
+  attach(canvas) {
+    this.#canvas = canvas;
+    const width = canvas.clientWidth || 160;
+    const height = canvas.clientHeight || 145;
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(width, height, false);
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(30, width / height, 1, 2000);
+    this.camera.position.set(0, 0, 335);
+
+    this.group = new THREE.Group();
+    this.group.rotation.order = 'YXZ';
+    this.scene.add(this.group);
+
+    this.#buildLights();
+    this.#buildFrame();
+    this.#buildRods();
+    this.#buildBeads();
+
+    this.raycaster = new THREE.Raycaster();
+    this.pointer = new THREE.Vector2();
+
+    this.#handlers.pointerdown = () => canvas.focus({ preventScroll: true });
+    this.#handlers.click = (event) => this.#pickBead(event);
+    this.#handlers.move = (event) => this.#updateTilt(event);
+    canvas.addEventListener('pointerdown', this.#handlers.pointerdown);
+    canvas.addEventListener('click', this.#handlers.click);
+    window.addEventListener('pointermove', this.#handlers.move);
+
+    this.resizeObserver = new ResizeObserver(() => this.#resize());
+    this.resizeObserver.observe(canvas);
+    this.#resize();
+
+    const loop = () => {
+      this.#animate();
+      this.frameId = requestAnimationFrame(loop);
+    };
+    loop();
+  }
+
+  detach() {
+    cancelAnimationFrame(this.frameId);
+    this.resizeObserver?.disconnect();
+    if (this.#canvas) {
+      this.#canvas.removeEventListener(
+        'pointerdown',
+        this.#handlers.pointerdown,
+      );
+      this.#canvas.removeEventListener('click', this.#handlers.click);
+    }
+    window.removeEventListener('pointermove', this.#handlers.move);
+    this.scene?.traverse((object) => {
+      object.geometry?.dispose();
+      if (Array.isArray(object.material)) {
+        object.material.forEach((material) => material.dispose());
+      } else {
+        object.material?.dispose();
+      }
+    });
+    this.renderer?.dispose();
+  }
+
+  #buildLights() {
+    this.scene.add(new THREE.HemisphereLight(0xfff4df, 0x3a2413, 1.6));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(120, 180, 260);
+    this.scene.add(key);
+    const fill = new THREE.DirectionalLight(0xffd7a1, 0.8);
+    fill.position.set(-120, -80, 180);
+    this.scene.add(fill);
+  }
+
+  #wood(color) {
+    return new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.55,
+      metalness: 0.08,
+    });
+  }
+
+  #buildFrame() {
+    const outer = this.#wood(0x6c4224);
+    const inner = this.#wood(0x8d5b33);
+
+    const addBar = (w, h, x, y) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, FRAME_D), outer);
+      mesh.position.set(x, y, 0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+    };
+
+    addBar(FRAME_W, BAR, 0, FRAME_H / 2 - BAR / 2);
+    addBar(FRAME_W, BAR, 0, -FRAME_H / 2 + BAR / 2);
+    addBar(BAR, FRAME_H, -FRAME_W / 2 + BAR / 2, 0);
+    addBar(BAR, FRAME_H, FRAME_W / 2 - BAR / 2, 0);
+
+    const back = new THREE.Mesh(
+      new THREE.BoxGeometry(FRAME_W - BAR * 2, FRAME_H - BAR * 2, 2),
+      inner,
+    );
+    back.position.set(0, 0, -FRAME_D / 2 + 1);
+    back.receiveShadow = true;
+    this.group.add(back);
+  }
+
+  #buildRods() {
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xd9b071,
+      roughness: 0.32,
+      metalness: 0.45,
+    });
+    for (let rod = 0; rod < RODS; rod += 1) {
+      const rodMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.25, 1.25, INNER_TOP * 2, 10),
+        material,
+      );
+      rodMesh.position.set(this.#rodX(rod), 0, 0);
+      this.group.add(rodMesh);
+    }
+  }
+
+  #buildBeads() {
+    const earth = new THREE.MeshStandardMaterial({
+      color: 0xb05f2f,
+      roughness: 0.28,
+      metalness: 0.06,
+    });
+    const heaven = new THREE.MeshStandardMaterial({
+      color: 0xb43a2c,
+      roughness: 0.26,
+      metalness: 0.06,
+    });
+
+    // Bottom hole → widest equator → top hole: a faceted bicone.
+    // Truncated bicone: flat annular ends, straight cone slopes, sharp equator.
+    const profile = [
+      new THREE.Vector2(2, -BEAD_H / 2),
+      new THREE.Vector2(4.5, -BEAD_H / 2),
+      new THREE.Vector2(BEAD_R, 0),
+      new THREE.Vector2(4.5, BEAD_H / 2),
+      new THREE.Vector2(2, BEAD_H / 2),
+    ];
+    const geometry = new THREE.LatheGeometry(profile, 20);
+
+    const addBead = (rod, kind, bead, material) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(this.#rodX(rod), 0, 0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData = { kind, rod, bead };
+      this.beads.push(mesh);
+      this.group.add(mesh);
+    };
+
+    for (let rod = 0; rod < RODS; rod += 1) {
+      addBead(rod, 'heaven', 0, heaven);
+      for (let bead = 0; bead < 4; bead += 1) {
+        addBead(rod, 'earth', bead, earth);
+      }
+    }
+  }
+
+  #rodX(rod) {
+    return (2 - rod) * ROD_SPACING;
+  }
+
+  #heavenY(down) {
+    const top = down ? 13 : 2;
+    return INNER_TOP - top - BEAD_H / 2;
+  }
+
+  #earthY(bead, raised) {
+    const top = raised ? 1 + bead * 19 : 20 + bead * 19;
+    return EARTH_TOP - top - BEAD_H / 2;
+  }
+
+  #animate() {
+    for (const mesh of this.beads) {
+      const { kind, rod, bead } = mesh.userData;
+      const target =
+        kind === 'heaven'
+          ? this.#heavenY(this.args.heavenDown[rod])
+          : this.#earthY(bead, bead < this.args.earthUp[rod]);
+      mesh.position.y += (target - mesh.position.y) * 0.18;
+    }
+    this.group.rotation.x +=
+      (-0.14 + this.tilt.x - this.group.rotation.x) * 0.1;
+    this.group.rotation.y +=
+      (-0.08 + this.tilt.y - this.group.rotation.y) * 0.1;
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  #resize() {
+    if (!this.#canvas || !this.renderer) return;
+    const width = this.#canvas.clientWidth;
+    const height = this.#canvas.clientHeight;
+    if (!width || !height) return;
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+  }
+
+  #pickBead(event) {
+    const rect = this.#canvas.getBoundingClientRect();
+    this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const hit = this.raycaster.intersectObjects(this.beads, false)[0];
+    if (!hit) return;
+    const { kind, rod, bead } = hit.object.userData;
+    if (kind === 'heaven') this.args.onHeaven?.(rod);
+    else this.args.onEarth?.(rod, bead);
+  }
+
+  #updateTilt(event) {
+    const rect = this.#canvas.getBoundingClientRect();
+    const nx = (event.clientX - (rect.left + rect.width / 2)) / rect.width;
+    const ny = (event.clientY - (rect.top + rect.height / 2)) / rect.height;
+    this.tilt.x = Math.max(-1, Math.min(1, ny * 1.6)) * 0.16;
+    this.tilt.y = Math.max(-1, Math.min(1, nx * 1.6)) * 0.16;
+  }
+
+  <template>
+    <div class="soroban-3d-frame">
+      <canvas
+        class="soroban-3d-canvas"
+        tabindex="0"
+        aria-label="3D soroban"
+        {{attachThree this}}
+      ></canvas>
+    </div>
+  </template>
+}
