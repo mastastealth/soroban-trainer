@@ -16,6 +16,14 @@ const ROD_SPACING = (FRAME_W - BAR * 2) / RODS;
 const BEAD_H = 18;
 const BEAD_R = 13;
 
+const BEAD_COLORS = {
+  water: { heaven: 0x2f9fd8, earth: 0xa7c9db },
+  earth: { heaven: 0x4faa3c, earth: 0xaccaa2 },
+  air: { heaven: 0x8a6be0, earth: 0xc4b7e3 },
+  fire: { heaven: 0xe25a2a, earth: 0xe7b79f },
+  default: { heaven: 0xb43a2c, earth: 0xb05f2f },
+};
+
 const attachThree = modifier((canvas, [lifecycle]) => {
   lifecycle.attach(canvas);
 });
@@ -37,6 +45,9 @@ export default class Soroban3D extends Component {
   resizeObserver = null;
   tilt = { x: 0, y: 0 };
   freezeTiltUntil = 0;
+  currentElement = null;
+  earthMaterial = null;
+  heavenMaterial = null;
   #canvas = null;
   #handlers = {};
 
@@ -85,14 +96,9 @@ export default class Soroban3D extends Component {
     this.#handlers.pointerdown = () => canvas.focus({ preventScroll: true });
     this.#handlers.click = (event) => this.#pickBead(event);
     this.#handlers.move = (event) => this.#updateTilt(event);
-    this.#handlers.leave = () => {
-      this.tilt.x = 0;
-      this.tilt.y = 0;
-    };
     canvas.addEventListener('pointerdown', this.#handlers.pointerdown);
     canvas.addEventListener('click', this.#handlers.click);
-    canvas.addEventListener('pointermove', this.#handlers.move);
-    canvas.addEventListener('pointerleave', this.#handlers.leave);
+    window.addEventListener('pointermove', this.#handlers.move);
 
     this.resizeObserver = new ResizeObserver(() => this.#resize());
     this.resizeObserver.observe(canvas);
@@ -119,9 +125,8 @@ export default class Soroban3D extends Component {
         this.#handlers.pointerdown,
       );
       this.#canvas.removeEventListener('click', this.#handlers.click);
-      this.#canvas.removeEventListener('pointermove', this.#handlers.move);
-      this.#canvas.removeEventListener('pointerleave', this.#handlers.leave);
     }
+    window.removeEventListener('pointermove', this.#handlers.move);
     this.scene?.traverse((object) => {
       object.geometry?.dispose();
       if (Array.isArray(object.material)) {
@@ -158,8 +163,8 @@ export default class Soroban3D extends Component {
   }
 
   #buildFrame() {
-    const outer = this.#wood(0x6c4224);
-    const inner = this.#wood(0x8d5b33);
+    const outer = this.#wood(0x3e2413);
+    const inner = this.#wood(0x553319);
 
     const addBar = (w, h, x, y) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, FRAME_D), outer);
@@ -185,7 +190,7 @@ export default class Soroban3D extends Component {
     // The beam separating heaven and earth beads.
     const beam = new THREE.Mesh(
       new THREE.BoxGeometry(FRAME_W - BAR * 2, BEAM_H, 8),
-      this.#wood(0x4a2b17),
+      this.#wood(0x2c190c),
     );
     beam.position.set(0, (BEAM_TOP + EARTH_TOP) / 2, 4);
     beam.castShadow = true;
@@ -210,16 +215,20 @@ export default class Soroban3D extends Component {
   }
 
   #buildBeads() {
+    const palette = BEAD_COLORS[this.args.element] ?? BEAD_COLORS.default;
     const earth = new THREE.MeshStandardMaterial({
-      color: 0xb05f2f,
+      color: palette.earth,
       roughness: 0.28,
       metalness: 0.06,
     });
     const heaven = new THREE.MeshStandardMaterial({
-      color: 0xb43a2c,
+      color: palette.heaven,
       roughness: 0.26,
       metalness: 0.06,
     });
+    this.earthMaterial = earth;
+    this.heavenMaterial = heaven;
+    this.currentElement = this.args.element ?? 'default';
 
     // Bottom hole → widest equator → top hole: a faceted bicone.
     // Truncated bicone: flat annular ends, straight cone slopes, sharp equator.
@@ -264,7 +273,17 @@ export default class Soroban3D extends Component {
     return EARTH_TOP - top - BEAD_H / 2;
   }
 
+  #applyPalette() {
+    const key = this.args.element ?? 'default';
+    if (this.currentElement === key) return;
+    const palette = BEAD_COLORS[key] ?? BEAD_COLORS.default;
+    this.currentElement = key;
+    this.earthMaterial?.color.setHex(palette.earth);
+    this.heavenMaterial?.color.setHex(palette.heaven);
+  }
+
   #animate() {
+    this.#applyPalette();
     for (const mesh of this.beads) {
       const { kind, rod, bead } = mesh.userData;
       const target =

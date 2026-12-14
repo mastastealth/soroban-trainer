@@ -25,6 +25,7 @@ const autofocus = modifier((el, [question]) => {
  */
 export default class AssessmentQuiz extends Component {
   @service progress;
+  @service activeStage;
 
   @tracked phase = 'intro'; // intro | running | done
   @tracked levelIndex = 0;
@@ -54,6 +55,7 @@ export default class AssessmentQuiz extends Component {
   }
 
   willDestroy() {
+    this.activeStage.clear(this.level.id);
     window.removeEventListener('soroban:transfer', this.#onTransfer);
     super.willDestroy();
     clearTimeout(this.inputTimeout);
@@ -86,6 +88,7 @@ export default class AssessmentQuiz extends Component {
   }
 
   #nextQuestion() {
+    this.activeStage.setLevel(this.level.id);
     const max = elementMax(this.level.element);
     this.question = this.level.gen(max === undefined ? {} : { max });
     this.answer = '';

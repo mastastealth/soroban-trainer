@@ -7,6 +7,7 @@ import { playBeadClick, playReset } from '../utils/sounds';
 import { service } from '@ember/service';
 import AbacusIcon from 'soroban-trainer/components/abacus-icon';
 import Soroban3D from 'soroban-trainer/components/soroban-3d';
+import { LEVELS, levelById } from 'soroban-trainer/utils/questions';
 
 const RODS = 5;
 const EARTH_BEADS = 4;
@@ -19,6 +20,8 @@ const EARTH_BEADS = 4;
 export default class Soroban extends Component {
   @service mindMode;
   @service betaMode;
+  @service progress;
+  @service activeStage;
 
   @tracked heavenDown = Array(RODS).fill(false);
   @tracked earthUp = Array(RODS).fill(0);
@@ -120,6 +123,13 @@ export default class Soroban extends Component {
           earthBeads,
         };
       });
+  }
+
+  get stageElement() {
+    const level = this.activeStage.levelId
+      ? levelById(this.activeStage.levelId)
+      : LEVELS[this.progress.unlockedLevel];
+    return level?.element ?? 'water';
   }
 
   get value() {
@@ -277,6 +287,7 @@ export default class Soroban extends Component {
             <Soroban3D
               @heavenDown={{this.heavenDown}}
               @earthUp={{this.earthUp}}
+              @element={{this.stageElement}}
               @onHeaven={{this.toggleHeaven}}
               @onEarth={{this.tapEarth}}
             />

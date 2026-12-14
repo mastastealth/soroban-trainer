@@ -46,6 +46,7 @@ const confettiEvery = modifier((el, [interval = 4000]) => {
 export default class PracticeSession extends Component {
   @service progress;
   @service mindMode;
+  @service activeStage;
 
   @tracked phase = 'setup'; // setup | running | done
   @tracked count = 10;
@@ -77,6 +78,7 @@ export default class PracticeSession extends Component {
 
   constructor(owner, args) {
     super(owner, args);
+    this.activeStage.setLevel(this.level.id);
     this.#onTransfer = (event) => {
       if (this.phase !== 'running') return;
       this.answer = String(event.detail);
@@ -90,6 +92,7 @@ export default class PracticeSession extends Component {
   }
 
   willDestroy() {
+    this.activeStage.clear(this.level.id);
     window.removeEventListener('soroban:transfer', this.#onTransfer);
     super.willDestroy();
     this.#stopTimer();
