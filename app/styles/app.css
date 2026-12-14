@@ -758,6 +758,7 @@ h2 {
 }
 
 .soroban-rod {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -765,6 +766,12 @@ h2 {
   background: linear-gradient(#f7dfae, #ecc98c);
   border-radius: calc(var(--sb) * 6px);
   overflow: hidden;
+}
+
+.soroban-axle,
+.frame-face,
+.bead-gloss {
+  display: none;
 }
 
 .soroban-heaven {
@@ -853,6 +860,9 @@ h2 {
 }
 
 .soroban.is-3d .soroban-frame {
+  --fd: calc(var(--sb) * 22px);
+
+  position: relative;
   transform: perspective(calc(var(--sb) * 900px))
     rotateX(calc(14deg + var(--tilt-x, 0deg)))
     rotateY(calc(-7deg + var(--tilt-y, 0deg)));
@@ -865,6 +875,90 @@ h2 {
     inset 0 calc(var(--sb) * 2px) 0 rgb(255 255 255 / 35%),
     inset 0 calc(var(--sb) * -3px) calc(var(--sb) * 5px) rgb(0 0 0 / 32%),
     0 calc(var(--sb) * 9px) calc(var(--sb) * 16px) rgb(0 0 0 / 38%);
+}
+
+.soroban.is-3d .soroban-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 calc(var(--sb) * 2px) rgb(74 43 20 / 55%),
+    inset 0 calc(var(--sb) * 5px) calc(var(--sb) * 9px) rgb(0 0 0 / 30%);
+  transform: translateZ(calc(var(--sb) * 8px));
+  pointer-events: none;
+}
+
+.soroban.is-3d .frame-face {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+}
+
+.soroban.is-3d .frame-face.back {
+  inset: 0;
+  background: linear-gradient(160deg, #5a3319, #341b0c);
+  transform: translateZ(calc(var(--fd) * -1));
+}
+
+.soroban.is-3d .frame-face.left {
+  left: 0;
+  top: 0;
+  width: var(--fd);
+  height: 100%;
+  background: linear-gradient(90deg, #5a3319, #8d5c31);
+  transform-origin: left center;
+  transform: rotateY(90deg);
+}
+
+.soroban.is-3d .frame-face.right {
+  left: 100%;
+  top: 0;
+  width: var(--fd);
+  height: 100%;
+  background: linear-gradient(90deg, #96663a, #4e2c15);
+  transform-origin: left center;
+  transform: rotateY(90deg);
+}
+
+.soroban.is-3d .frame-face.top {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--fd);
+  background: linear-gradient(180deg, #c08a55, #7d4e2a);
+  transform-origin: center top;
+  transform: rotateX(-90deg);
+}
+
+.soroban.is-3d .frame-face.bottom {
+  left: 0;
+  top: 100%;
+  width: 100%;
+  height: var(--fd);
+  background: linear-gradient(180deg, #5a3319, #301909);
+  transform-origin: center top;
+  transform: rotateX(-90deg);
+}
+
+.soroban.is-3d .soroban-axle {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--sb) * 4px);
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #6e4a2c,
+    #ffe9bd 38%,
+    #d4a468 62%,
+    #5f3c22
+  );
+  box-shadow: 0 0 calc(var(--sb) * 3px) rgb(0 0 0 / 30%);
+  transform: translateX(-50%);
 }
 
 .soroban.is-3d .soroban-rod {
@@ -924,53 +1018,40 @@ h2 {
   margin-left: calc(var(--bw) / -2);
   border-radius: 50%;
   pointer-events: none;
-  background: var(--slice-face);
+  background: color-mix(
+    in srgb,
+    var(--slice-dark),
+    var(--slice-light) var(--mix)
+  );
 }
 
-.soroban.is-3d .bead-slice:nth-child(n + 4) {
-  filter: brightness(0.93);
-}
-
-.soroban.is-3d .bead-slice:nth-child(n + 7) {
-  filter: brightness(0.84);
-}
-
-.soroban.is-3d .bead-slice:nth-child(n + 10) {
-  filter: brightness(0.72);
-}
-
-.soroban.is-3d .bead-slice:nth-child(n + 13) {
-  filter: brightness(0.58);
-}
-
-.soroban.is-3d .bead-slice:first-child::before {
-  content: "";
+.soroban.is-3d .bead-gloss {
+  display: block;
   position: absolute;
-  inset: 16% 24% 54% 16%;
+  left: 50%;
+  top: 50%;
+  width: var(--bw);
+  height: var(--bh);
+  margin-top: calc(var(--bh) / -2);
+  margin-left: calc(var(--bw) / -2);
   border-radius: 50%;
+  pointer-events: none;
+  transform: translateZ(calc(var(--bd) / 2 + 1px));
   background: radial-gradient(
-    ellipse at 50% 50%,
-    rgb(255 255 255 / 72%),
-    transparent 70%
+    ellipse at 32% 26%,
+    rgb(255 255 255 / 55%),
+    transparent 45%
   );
 }
 
 .soroban.is-3d .bead.earth {
-  --slice-face: radial-gradient(
-    ellipse at 32% 26%,
-    #b7a08c,
-    #6f5949 46%,
-    #30251d 100%
-  );
+  --slice-light: #8b6b50;
+  --slice-dark: #1c1410;
 }
 
 .soroban.is-3d .bead.heaven {
-  --slice-face: radial-gradient(
-    ellipse at 32% 26%,
-    #ffb7aa,
-    #c1553f 48%,
-    #671b11 100%
-  );
+  --slice-light: #d45545;
+  --slice-dark: #360a06;
 }
 
 .soroban.is-3d .bead:active {

@@ -299,8 +299,14 @@ export default class Soroban extends Component {
           </div>
 
           <div class="soroban-frame">
+            <span class="frame-face back"></span>
+            <span class="frame-face left"></span>
+            <span class="frame-face right"></span>
+            <span class="frame-face top"></span>
+            <span class="frame-face bottom"></span>
             {{#each this.rods key="index" as |rod|}}
               <div class="soroban-rod">
+                <span class="soroban-axle"></span>
                 <div class="soroban-heaven">
                   <button
                     type="button"
