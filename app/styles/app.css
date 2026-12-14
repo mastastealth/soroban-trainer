@@ -994,12 +994,12 @@ h2 {
 }
 
 .soroban.is-3d .bead {
-  --bw: calc(var(--sb) * 22px);
+  --bw: calc(var(--sb) * 20px);
   --bh: calc(var(--sb) * 20px);
   --bd: calc(var(--sb) * 15px);
 
   top: 0;
-  transform: translateY(var(--bead-y, 0));
+  transform: translateY(var(--bead-y, 0)) translateZ(calc(var(--bd) / 2 + 2px));
   transition:
     transform 0.22s cubic-bezier(0.22, 0.8, 0.3, 1),
     filter 0.12s ease;
@@ -1020,24 +1020,23 @@ h2 {
   margin-left: calc(var(--bw) / -2);
   clip-path: polygon(
     50% 0%,
-    74% 10%,
-    92% 30%,
+    82% 16%,
     100% 50%,
-    92% 70%,
-    74% 90%,
+    82% 84%,
     50% 100%,
-    26% 90%,
-    8% 70%,
+    18% 84%,
     0% 50%,
-    8% 30%,
-    26% 10%
+    18% 16%
   );
   pointer-events: none;
-  background: color-mix(
-    in srgb,
-    var(--slice-dark),
-    var(--slice-light) var(--mix)
-  );
+  background:
+    linear-gradient(
+      105deg,
+      rgb(255 255 255 / 20%),
+      transparent 42%,
+      rgb(0 0 0 / 22%)
+    ),
+    color-mix(in srgb, var(--slice-dark), var(--slice-light) var(--mix));
 }
 
 .soroban.is-3d .bead-gloss {
@@ -1051,17 +1050,13 @@ h2 {
   margin-left: calc(var(--bw) / -2);
   clip-path: polygon(
     50% 0%,
-    74% 10%,
-    92% 30%,
+    82% 16%,
     100% 50%,
-    92% 70%,
-    74% 90%,
+    82% 84%,
     50% 100%,
-    26% 90%,
-    8% 70%,
+    18% 84%,
     0% 50%,
-    8% 30%,
-    26% 10%
+    18% 16%
   );
   pointer-events: none;
   transform: translateZ(calc(var(--bd) / 2 + 1px));
@@ -1087,10 +1082,6 @@ h2 {
 .soroban.is-3d .bead.heaven {
   --slice-light: #d45545;
   --slice-dark: #360a06;
-}
-
-.soroban.is-3d .bead:active {
-  filter: brightness(1.2);
 }
 
 /* ---------- elements ---------- */
