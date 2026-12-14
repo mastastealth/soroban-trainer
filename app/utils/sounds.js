@@ -5,12 +5,10 @@
  * OGG sources for Safari.
  */
 import { Howl } from 'howler';
-import config from 'soroban-trainer/config/environment';
 
-// Sounds live under the app's rootURL (e.g. /soroban-trainer/sounds on Pages).
-const base = config.rootURL.endsWith('/')
-  ? config.rootURL
-  : `${config.rootURL}/`;
+// Vite's BASE_URL tracks the actual asset root in both dev (/) and the
+// deployed /soroban-trainer/ build.
+const base = import.meta.env?.BASE_URL ?? '/';
 const soundSources = (name) => [
   `${base}sounds/${name}.ogg`,
   `${base}sounds/${name}.mp3`,
