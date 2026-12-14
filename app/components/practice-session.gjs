@@ -365,11 +365,6 @@ export default class PracticeSession extends Component {
           <p class="mind-hint">{{this.mixHint}}
             Score
             {{this.passPercent}}%+ to earn a pass.</p>
-          <button
-            type="button"
-            class="learn-btn"
-            {{on "click" this.openTutorial}}
-          >📖 Learn this stage</button>
           <fieldset class="count-picker">
             <legend>How many questions?</legend>
             {{#each this.countOptions as |option|}}
@@ -419,8 +414,15 @@ export default class PracticeSession extends Component {
               {{/if}}
             </p>
           {{/if}}
-          <button type="button" class="big-start" {{on "click" this.start}}>▶
-            Start!</button>
+          <div class="setup-actions">
+            <button
+              type="button"
+              class="learn-btn"
+              {{on "click" this.openTutorial}}
+            >📖 Learn this stage</button>
+            <button type="button" class="big-start" {{on "click" this.start}}>▶
+              Start!</button>
+          </div>
         </div>
       {{else if (eq this.phase "running")}}
         <div class="hud">
