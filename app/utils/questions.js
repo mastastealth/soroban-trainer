@@ -191,7 +191,7 @@ function noteFor(digits) {
     return 'Big friend of 10 — trade a ten to the left rod.';
   }
   const fix = 10 - digits;
-  return `Big friend of 10: +${digits} = −${fix} +10.`;
+  return `Big friend of 10: +${digits} = +10 −${fix}.`;
 }
 
 /**
@@ -467,28 +467,28 @@ export const LEVELS = [
     id: 'carry-9',
     element: 'earth',
     name: 'Carries · +9',
-    blurb: 'Big friend: +9 = −1 +10.',
+    blurb: 'Big friend: +9 = +10 −1.',
     gen: (o) => genCarryStage(9, o),
   },
   {
     id: 'carry-8',
     element: 'earth',
     name: 'Carries · +8',
-    blurb: 'Big friend: +8 = −2 +10.',
+    blurb: 'Big friend: +8 = +10 −2.',
     gen: (o) => genCarryStage(8, o),
   },
   {
     id: 'carry-7',
     element: 'earth',
     name: 'Carries · +7',
-    blurb: 'Big friend: +7 = −3 +10, plain or combined.',
+    blurb: 'Big friend: +7 = +10 −3, plain or combined.',
     gen: (o) => genCarryStage(7, o),
   },
   {
     id: 'carry-6',
     element: 'earth',
     name: 'Carries · +6',
-    blurb: 'Big friend: +6 = −4 +10, plain or combined.',
+    blurb: 'Big friend: +6 = +10 −4, plain or combined.',
     gen: (o) => genCarryStage(6, o),
   },
   {
