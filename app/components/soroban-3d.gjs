@@ -3,10 +3,10 @@ import { modifier } from 'ember-modifier';
 import * as THREE from 'three';
 
 const RODS = 5;
-const FRAME_W = 160;
-const FRAME_H = 145;
-const FRAME_D = 20;
-const BAR = 6;
+const FRAME_W = 170;
+const FRAME_H = 151;
+const FRAME_D = 22;
+const BAR = 8;
 const INNER_TOP = FRAME_H / 2 - BAR;
 const HEAVEN_H = 32;
 const BEAM_H = 5;
@@ -37,6 +37,7 @@ export default class Soroban3D extends Component {
   frameId = null;
   resizeObserver = null;
   tilt = { x: 0, y: 0 };
+  freezeTiltUntil = 0;
   #canvas = null;
   #handlers = {};
 
@@ -72,9 +73,14 @@ export default class Soroban3D extends Component {
     this.#handlers.pointerdown = () => canvas.focus({ preventScroll: true });
     this.#handlers.click = (event) => this.#pickBead(event);
     this.#handlers.move = (event) => this.#updateTilt(event);
+    this.#handlers.leave = () => {
+      this.tilt.x = 0;
+      this.tilt.y = 0;
+    };
     canvas.addEventListener('pointerdown', this.#handlers.pointerdown);
     canvas.addEventListener('click', this.#handlers.click);
-    window.addEventListener('pointermove', this.#handlers.move);
+    canvas.addEventListener('pointermove', this.#handlers.move);
+    canvas.addEventListener('pointerleave', this.#handlers.leave);
 
     this.resizeObserver = new ResizeObserver(() => this.#resize());
     this.resizeObserver.observe(canvas);
@@ -96,8 +102,9 @@ export default class Soroban3D extends Component {
         this.#handlers.pointerdown,
       );
       this.#canvas.removeEventListener('click', this.#handlers.click);
+      this.#canvas.removeEventListener('pointermove', this.#handlers.move);
+      this.#canvas.removeEventListener('pointerleave', this.#handlers.leave);
     }
-    window.removeEventListener('pointermove', this.#handlers.move);
     this.scene?.traverse((object) => {
       object.geometry?.dispose();
       if (Array.isArray(object.material)) {
@@ -151,6 +158,16 @@ export default class Soroban3D extends Component {
     back.position.set(0, 0, -FRAME_D / 2 + 1);
     back.receiveShadow = true;
     this.group.add(back);
+
+    // The beam separating heaven and earth beads.
+    const beam = new THREE.Mesh(
+      new THREE.BoxGeometry(FRAME_W - BAR * 2, BEAM_H, 8),
+      this.#wood(0x4a2b17),
+    );
+    beam.position.set(0, (BEAM_TOP + EARTH_TOP) / 2, 4);
+    beam.castShadow = true;
+    beam.receiveShadow = true;
+    this.group.add(beam);
   }
 
   #buildRods() {
@@ -257,6 +274,7 @@ export default class Soroban3D extends Component {
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hit = this.raycaster.intersectObjects(this.beads, false)[0];
     if (!hit) return;
+    this.freezeTiltUntil = performance.now() + 650;
     const { kind, rod, bead } = hit.object.userData;
     if (kind === 'heaven') this.args.onHeaven?.(rod);
     else this.args.onEarth?.(rod, bead);
