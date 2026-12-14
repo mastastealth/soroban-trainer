@@ -124,6 +124,7 @@ export default class TutorialModal extends Component {
             @element={{@element}}
             @highlight={{this.highlightKeys}}
             @tilt={{false}}
+            @flat={{true}}
             @interactive={{false}}
           />
         </div>

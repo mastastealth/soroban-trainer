@@ -50,6 +50,7 @@ export default class Soroban3D extends Component {
   heavenMaterial = null;
   highlightSource = null;
   highlightSet = null;
+  highlightStartedAt = 0;
   highlightMaterial = null;
   #canvas = null;
   #handlers = {};
@@ -304,8 +305,15 @@ export default class Soroban3D extends Component {
     if (this.highlightSource !== this.args.highlight) {
       this.highlightSource = this.args.highlight;
       this.highlightSet = new Set(this.args.highlight ?? []);
+      if (this.highlightSet.size > 0) {
+        this.highlightStartedAt = performance.now();
+      }
     }
-    const pulse = 0.55 + 0.45 * Math.sin(performance.now() / 140);
+    const elapsed = this.highlightStartedAt
+      ? Math.min(1, (performance.now() - this.highlightStartedAt) / 750)
+      : 1;
+    // Two full pulses across the 750ms pre-move glow.
+    const pulse = 0.5 - 0.5 * Math.cos(elapsed * Math.PI * 4);
     let any = false;
     for (const mesh of this.beads) {
       const ring = mesh.userData.ring;
@@ -313,11 +321,11 @@ export default class Soroban3D extends Component {
       ring.visible = glow;
       if (glow) {
         any = true;
-        ring.scale.setScalar(1 + 0.06 * pulse);
+        ring.scale.setScalar(1 + 0.09 * pulse);
       }
     }
     if (any && this.highlightMaterial) {
-      this.highlightMaterial.opacity = 0.45 + 0.4 * pulse;
+      this.highlightMaterial.opacity = 0.35 + 0.55 * pulse;
     }
   }
 
@@ -335,10 +343,12 @@ export default class Soroban3D extends Component {
       else mesh.position.y = target;
     }
     if (performance.now() > this.freezeTiltUntil) {
+      const baseX = this.args.flat ? 0.02 : 0.44;
+      const baseY = this.args.flat ? -0.14 : -0.28;
       this.group.rotation.x +=
-        (0.44 + this.tilt.x - this.group.rotation.x) * 0.1;
+        (baseX + this.tilt.x - this.group.rotation.x) * 0.1;
       this.group.rotation.y +=
-        (-0.28 + this.tilt.y - this.group.rotation.y) * 0.1;
+        (baseY + this.tilt.y - this.group.rotation.y) * 0.1;
     }
     this.renderer.render(this.scene, this.camera);
   }
