@@ -6,6 +6,7 @@ import { fn } from '@ember/helper';
 import { playBeadClick, playReset } from '../utils/sounds';
 import { service } from '@ember/service';
 import AbacusIcon from 'soroban-trainer/components/abacus-icon';
+import BeadFaces from 'soroban-trainer/components/bead-faces';
 
 const RODS = 5;
 const EARTH_BEADS = 4;
@@ -307,7 +308,7 @@ export default class Soroban extends Component {
                     class="bead heaven"
                     {{on "click" (fn this.toggleHeaven rod.index)}}
                     aria-label="Heaven bead, rod {{rod.index}}"
-                  ></button>
+                  ><BeadFaces /></button>
                 </div>
                 <div class="soroban-beam"></div>
                 <div class="soroban-earth">
@@ -318,7 +319,7 @@ export default class Soroban extends Component {
                       class="bead earth"
                       {{on "click" (fn this.tapEarth rod.index bead.index)}}
                       aria-label="Earth bead {{bead.index}}, rod {{rod.index}}"
-                    ></button>
+                    ><BeadFaces /></button>
                   {{/each}}
                 </div>
               </div>
