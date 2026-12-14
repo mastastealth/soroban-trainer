@@ -86,17 +86,21 @@ function getAudioContext() {
   return ctx;
 }
 
-function speakWithBrowser(q) {
+function speakWithBrowserText(text) {
   const synth = window.speechSynthesis;
   if (!synth) return Promise.resolve();
   synth.cancel();
-  const utterance = new SpeechSynthesisUtterance(questionToSpeech(q));
+  const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = 0.85;
   return new Promise((resolve) => {
     utterance.onend = resolve;
     utterance.onerror = resolve;
     synth.speak(utterance);
   });
+}
+
+function speakWithBrowser(q) {
+  return speakWithBrowserText(questionToSpeech(q));
 }
 
 // ─── KittenTTS session + per-session audio cache ────────────────────────────
@@ -228,4 +232,31 @@ export async function playVoiceAt(index, question) {
     source.connect(ctx.destination);
     source.start();
   });
+}
+
+/** Reads arbitrary tutorial text with the same voice, falling back to the
+ * browser speech synthesiser when the local model is unavailable. */
+export async function speakText(text) {
+  const clean = text.trim();
+  if (!clean) return;
+  if (kittenFailed) {
+    await speakWithBrowserText(clean);
+    return;
+  }
+  try {
+    const tts = await getTTS();
+    const audio = await tts.generate(clean, { voice: VOICE });
+    const ctx = getAudioContext();
+    const buffer = audio.toAudioBuffer(ctx);
+    await new Promise((resolve) => {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.onended = resolve;
+      source.connect(ctx.destination);
+      source.start();
+    });
+  } catch (e) {
+    markKittenFailed(e);
+    await speakWithBrowserText(clean);
+  }
 }

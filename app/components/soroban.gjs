@@ -28,10 +28,12 @@ export default class Soroban extends Component {
   @tracked visible = true;
   // null position = default CSS anchoring (bottom-right)
   @tracked pos = null;
+  @tracked tutorialHidden = false;
 
   dragState = null;
   #onExternalReset = null;
   #onKeydown = null;
+  #onTutorial = null;
 
   constructor(owner, args) {
     super(owner, args);
@@ -53,12 +55,17 @@ export default class Soroban extends Component {
       this.transfer();
     };
     window.addEventListener('keydown', this.#onKeydown);
+    this.#onTutorial = (event) => {
+      this.tutorialHidden = !!event.detail;
+    };
+    window.addEventListener('soroban:tutorial', this.#onTutorial);
   }
 
   willDestroy() {
     window.removeEventListener('soroban:reset', this.#onExternalReset);
     window.removeEventListener('resize', this.#onResize);
     window.removeEventListener('keydown', this.#onKeydown);
+    window.removeEventListener('soroban:tutorial', this.#onTutorial);
     super.willDestroy();
   }
 
@@ -234,94 +241,96 @@ export default class Soroban extends Component {
 
   <template>
     {{#unless this.mindMode.enabled}}
-      {{! collapsed pill — tap to reopen }}
-      {{#unless this.visible}}
+      {{#unless this.tutorialHidden}}
+        {{! collapsed pill — tap to reopen }}
+        {{#unless this.visible}}
 
-        <button
-          type="button"
-          class="soroban-launcher"
-          style={{this.scaleStyle}}
-          {{on "click" this.show}}
-          aria-label="Show soroban"
-        ><AbacusIcon /></button>
-      {{/unless}}
+          <button
+            type="button"
+            class="soroban-launcher"
+            style={{this.scaleStyle}}
+            {{on "click" this.show}}
+            aria-label="Show soroban"
+          ><AbacusIcon /></button>
+        {{/unless}}
 
-      {{#if this.visible}}
-        <div
-          class="soroban {{if this.betaMode.enabled 'is-3d'}}"
-          style={{this.panelStyle}}
-          role="group"
-          aria-label="Digital soroban"
-        >
-          {{! template-lint-disable no-pointer-down-event-binding }}
+        {{#if this.visible}}
           <div
-            class="soroban-drag"
-            {{on "pointerdown" this.startDrag}}
-            {{on "pointermove" this.onDrag}}
-            {{on "pointerup" this.endDrag}}
-            {{on "pointercancel" this.endDrag}}
+            class="soroban {{if this.betaMode.enabled 'is-3d'}}"
+            style={{this.panelStyle}}
+            role="group"
+            aria-label="Digital soroban"
           >
-            <span class="soroban-value">{{this.value}}</span>
-            <button
-              type="button"
-              class="soroban-btn"
-              title="Send to answer"
-              aria-label="Send abacus value to the answer box"
-              {{on "click" this.transfer}}
-            >↵</button>
-            <button
-              type="button"
-              class="soroban-btn"
-              {{on "click" this.reset}}
-              aria-label="Reset beads"
-            >↺</button>
-            <button
-              type="button"
-              class="soroban-btn"
-              {{on "click" this.hide}}
-              aria-label="Hide soroban"
-            >✕</button>
-          </div>
+            {{! template-lint-disable no-pointer-down-event-binding }}
+            <div
+              class="soroban-drag"
+              {{on "pointerdown" this.startDrag}}
+              {{on "pointermove" this.onDrag}}
+              {{on "pointerup" this.endDrag}}
+              {{on "pointercancel" this.endDrag}}
+            >
+              <span class="soroban-value">{{this.value}}</span>
+              <button
+                type="button"
+                class="soroban-btn"
+                title="Send to answer"
+                aria-label="Send abacus value to the answer box"
+                {{on "click" this.transfer}}
+              >↵</button>
+              <button
+                type="button"
+                class="soroban-btn"
+                {{on "click" this.reset}}
+                aria-label="Reset beads"
+              >↺</button>
+              <button
+                type="button"
+                class="soroban-btn"
+                {{on "click" this.hide}}
+                aria-label="Hide soroban"
+              >✕</button>
+            </div>
 
-          {{#if this.betaMode.enabled}}
-            <Soroban3D
-              @heavenDown={{this.heavenDown}}
-              @earthUp={{this.earthUp}}
-              @element={{this.stageElement}}
-              @onHeaven={{this.toggleHeaven}}
-              @onEarth={{this.tapEarth}}
-            />
-          {{else}}
-            <div class="soroban-frame">
-              {{#each this.rods key="index" as |rod|}}
-                <div class="soroban-rod">
-                  <div class="soroban-heaven">
-                    <button
-                      type="button"
-                      style={{rod.heavenStyle}}
-                      class="bead heaven"
-                      {{on "click" (fn this.toggleHeaven rod.index)}}
-                      aria-label="Heaven bead, rod {{rod.index}}"
-                    ></button>
-                  </div>
-                  <div class="soroban-beam"></div>
-                  <div class="soroban-earth">
-                    {{#each rod.earthBeads key="index" as |bead|}}
+            {{#if this.betaMode.enabled}}
+              <Soroban3D
+                @heavenDown={{this.heavenDown}}
+                @earthUp={{this.earthUp}}
+                @element={{this.stageElement}}
+                @onHeaven={{this.toggleHeaven}}
+                @onEarth={{this.tapEarth}}
+              />
+            {{else}}
+              <div class="soroban-frame">
+                {{#each this.rods key="index" as |rod|}}
+                  <div class="soroban-rod">
+                    <div class="soroban-heaven">
                       <button
                         type="button"
-                        style={{bead.style}}
-                        class="bead earth"
-                        {{on "click" (fn this.tapEarth rod.index bead.index)}}
-                        aria-label="Earth bead {{bead.index}}, rod {{rod.index}}"
+                        style={{rod.heavenStyle}}
+                        class="bead heaven"
+                        {{on "click" (fn this.toggleHeaven rod.index)}}
+                        aria-label="Heaven bead, rod {{rod.index}}"
                       ></button>
-                    {{/each}}
+                    </div>
+                    <div class="soroban-beam"></div>
+                    <div class="soroban-earth">
+                      {{#each rod.earthBeads key="index" as |bead|}}
+                        <button
+                          type="button"
+                          style={{bead.style}}
+                          class="bead earth"
+                          {{on "click" (fn this.tapEarth rod.index bead.index)}}
+                          aria-label="Earth bead {{bead.index}}, rod {{rod.index}}"
+                        ></button>
+                      {{/each}}
+                    </div>
                   </div>
-                </div>
-              {{/each}}
-            </div>
-          {{/if}}
-        </div>
-      {{/if}}
+                {{/each}}
+              </div>
+            {{/if}}
+          </div>
+        {{/if}}
+      {{/unless}}
     {{/unless}}
   </template>
 }

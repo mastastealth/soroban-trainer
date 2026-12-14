@@ -20,8 +20,11 @@ import {
   prepareVoiceRest,
   playVoiceAt,
   preloadDictationVoice,
+  speakText,
 } from '../utils/speech';
 import { burstFrom, shake } from '../utils/fx';
+import TutorialModal from 'soroban-trainer/components/tutorial-modal';
+import { TUTORIALS } from '../utils/tutorials';
 
 const COUNT_OPTIONS = [10, 20, 30];
 
@@ -73,6 +76,7 @@ export default class PracticeSession extends Component {
     localStorage.getItem('soroban-dictation') === '1';
   @tracked voiceReady = !this.dictation;
   @tracked speaking = false;
+  @tracked tutorialOpen = false;
 
   countOptions = COUNT_OPTIONS;
 
@@ -92,6 +96,11 @@ export default class PracticeSession extends Component {
   }
 
   willDestroy() {
+    if (this.tutorialOpen) {
+      window.dispatchEvent(
+        new CustomEvent('soroban:tutorial', { detail: false }),
+      );
+    }
     this.activeStage.clear(this.level.id);
     window.removeEventListener('soroban:transfer', this.#onTransfer);
     super.willDestroy();
@@ -141,6 +150,14 @@ export default class PracticeSession extends Component {
 
   get hasNextLevel() {
     return this.args.levelIndex < LEVELS.length - 1;
+  }
+
+  get tutorial() {
+    return TUTORIALS[this.level.id];
+  }
+
+  get showAdvanced() {
+    return this.passes > 0;
   }
 
   get mixHint() {
@@ -307,6 +324,25 @@ export default class PracticeSession extends Component {
     this.phase = 'setup';
   }
 
+  @action
+  openTutorial() {
+    this.tutorialOpen = true;
+    window.dispatchEvent(new CustomEvent('soroban:tutorial', { detail: true }));
+  }
+
+  @action
+  closeTutorial() {
+    this.tutorialOpen = false;
+    window.dispatchEvent(
+      new CustomEvent('soroban:tutorial', { detail: false }),
+    );
+  }
+
+  @action
+  async speakTutorial(text) {
+    await speakText(text);
+  }
+
   <template>
     <div class="practice">
       {{#if (eq this.phase "setup")}}
@@ -329,6 +365,11 @@ export default class PracticeSession extends Component {
           <p class="mind-hint">{{this.mixHint}}
             Score
             {{this.passPercent}}%+ to earn a pass.</p>
+          <button
+            type="button"
+            class="learn-btn"
+            {{on "click" this.openTutorial}}
+          >📖 Learn this stage</button>
           <fieldset class="count-picker">
             <legend>How many questions?</legend>
             {{#each this.countOptions as |option|}}
@@ -346,36 +387,38 @@ export default class PracticeSession extends Component {
               </label>
             {{/each}}
           </fieldset>
-          <label class="mind-toggle">
-            <input
-              type="checkbox"
-              checked={{this.mindMode.enabled}}
-              {{on "change" this.setMind}}
-            />
-            🧠 Mind Mode — no abacus, mental only
-          </label>
-          <p class="mind-hint">
-            {{#if this.mindMode.enabled}}
-              Abacus hidden · smaller numbers
-            {{else}}
-              Use the on-screen soroban to work the answers out
-            {{/if}}
-          </p>
-          <label class="mind-toggle">
-            <input
-              type="checkbox"
-              checked={{this.dictation}}
-              {{on "change" this.setDictation}}
-            />
-            🔊 Dictation — listen, don't look
-          </label>
-          <p class="mind-hint">
-            {{#if this.dictation}}
-              Questions are spoken aloud · press the button to hear them again
-            {{else}}
-              Problems are shown on screen
-            {{/if}}
-          </p>
+          {{#if this.showAdvanced}}
+            <label class="mind-toggle">
+              <input
+                type="checkbox"
+                checked={{this.mindMode.enabled}}
+                {{on "change" this.setMind}}
+              />
+              🧠 Mind Mode — no abacus, mental only
+            </label>
+            <p class="mind-hint">
+              {{#if this.mindMode.enabled}}
+                Abacus hidden · smaller numbers
+              {{else}}
+                Use the on-screen soroban to work the answers out
+              {{/if}}
+            </p>
+            <label class="mind-toggle">
+              <input
+                type="checkbox"
+                checked={{this.dictation}}
+                {{on "change" this.setDictation}}
+              />
+              🔊 Dictation — listen, don't look
+            </label>
+            <p class="mind-hint">
+              {{#if this.dictation}}
+                Questions are spoken aloud · press the button to hear them again
+              {{else}}
+                Problems are shown on screen
+              {{/if}}
+            </p>
+          {{/if}}
           <button type="button" class="big-start" {{on "click" this.start}}>▶
             Start!</button>
         </div>
@@ -527,6 +570,14 @@ export default class PracticeSession extends Component {
             <LinkTo @route="index" class="ghost-btn">Home</LinkTo>
           </div>
         </div>
+      {{/if}}
+      {{#if this.tutorialOpen}}
+        <TutorialModal
+          @tutorial={{this.tutorial}}
+          @element={{this.level.element}}
+          @onClose={{this.closeTutorial}}
+          @onSpeak={{this.speakTutorial}}
+        />
       {{/if}}
     </div>
   </template>

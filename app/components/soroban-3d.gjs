@@ -309,7 +309,12 @@ export default class Soroban3D extends Component {
     this.camera.updateProjectionMatrix();
   }
 
+  get isStatic() {
+    return this.args.interactive === false;
+  }
+
   #pickBead(event) {
+    if (this.isStatic) return;
     const rect = this.#canvas.getBoundingClientRect();
     this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -333,8 +338,8 @@ export default class Soroban3D extends Component {
   <template>
     <div class="soroban-3d-frame">
       <canvas
-        class="soroban-3d-canvas"
-        tabindex="0"
+        class="soroban-3d-canvas {{if this.isStatic 'is-static'}}"
+        tabindex={{if this.isStatic -1 0}}
         aria-label="3D soroban"
         {{attachThree this.lifecycle}}
       ></canvas>
