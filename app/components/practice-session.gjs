@@ -27,6 +27,7 @@ import TutorialModal from 'soroban-trainer/components/tutorial-modal';
 import { TUTORIALS } from '../utils/tutorials';
 
 const COUNT_OPTIONS = [10, 20, 30];
+const SESSION_KEY = 'soroban-active-session-v1';
 
 // Re-focus the answer box whenever it (re)mounts so kids can just keep typing.
 const autofocus = modifier((el, [question]) => {
@@ -65,9 +66,12 @@ export default class PracticeSession extends Component {
   @tracked review = [];
   @tracked elapsed = 0;
   timerId = null;
+  autosaveId = null;
   startedAt = 0;
   #mind = false;
   #onTransfer = null;
+  #onPageHide = null;
+  #onVisibility = null;
   questionsList = [];
   kittenVoiceFailed = false;
 
@@ -93,9 +97,17 @@ export default class PracticeSession extends Component {
       });
     };
     window.addEventListener('soroban:transfer', this.#onTransfer);
+    this.#onPageHide = () => this.#saveSession();
+    this.#onVisibility = () => {
+      if (document.visibilityState === 'hidden') this.#saveSession();
+    };
+    window.addEventListener('pagehide', this.#onPageHide);
+    document.addEventListener('visibilitychange', this.#onVisibility);
+    this.#restoreSession();
   }
 
   willDestroy() {
+    this.#saveSession();
     if (this.tutorialOpen) {
       window.dispatchEvent(
         new CustomEvent('soroban:tutorial', { detail: false }),
@@ -103,6 +115,8 @@ export default class PracticeSession extends Component {
     }
     this.activeStage.clear(this.level.id);
     window.removeEventListener('soroban:transfer', this.#onTransfer);
+    window.removeEventListener('pagehide', this.#onPageHide);
+    document.removeEventListener('visibilitychange', this.#onVisibility);
     super.willDestroy();
     this.#stopTimer();
   }
@@ -170,16 +184,101 @@ export default class PracticeSession extends Component {
     return 'Building up — more new-concept problems each pass, less review.';
   }
 
-  #startTimer() {
-    this.startedAt = performance.now();
+  #elapsedMs() {
+    if (!this.timerId) return this.elapsed;
+    return Math.max(0, performance.now() - this.startedAt);
+  }
+
+  #startTimer(offset = 0) {
+    this.startedAt = performance.now() - offset;
     this.timerId = setInterval(() => {
       this.elapsed = performance.now() - this.startedAt;
     }, 100);
+    this.autosaveId = setInterval(() => this.#saveSession(), 1000);
   }
 
   #stopTimer() {
     if (this.timerId) clearInterval(this.timerId);
+    if (this.autosaveId) clearInterval(this.autosaveId);
     this.timerId = null;
+    this.autosaveId = null;
+  }
+
+  #clearSavedSession() {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch {
+      // storage unavailable
+    }
+  }
+
+  #saveSession() {
+    if (this.phase !== 'running' || !this.question) return;
+    try {
+      localStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify({
+          levelId: this.level.id,
+          questions: this.questionsList,
+          index: this.index,
+          correctCount: this.correctCount,
+          streak: this.streak,
+          bestStreak: this.bestStreak,
+          review: this.review,
+          answer: this.answer,
+          elapsed: Math.round(this.#elapsedMs()),
+        }),
+      );
+    } catch {
+      // storage unavailable
+    }
+  }
+
+  #restoreSession() {
+    let saved;
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return;
+      saved = JSON.parse(raw);
+    } catch {
+      this.#clearSavedSession();
+      return;
+    }
+    if (
+      !saved ||
+      saved.levelId !== this.level.id ||
+      !Array.isArray(saved.questions) ||
+      saved.questions.length === 0
+    ) {
+      return;
+    }
+    const index = Math.min(
+      Math.max(Number(saved.index) || 0, 0),
+      saved.questions.length - 1,
+    );
+    this.count = saved.questions.length;
+    this.questionsList = saved.questions;
+    this.index = index;
+    this.question = saved.questions[index];
+    this.correctCount = Number(saved.correctCount) || 0;
+    this.streak = Number(saved.streak) || 0;
+    this.bestStreak = Number(saved.bestStreak) || 0;
+    this.review = Array.isArray(saved.review) ? saved.review : [];
+    this.answer = typeof saved.answer === 'string' ? saved.answer : '';
+    this.elapsed = Number.isFinite(saved.elapsed) ? saved.elapsed : 0;
+    this.phase = 'running';
+    this.voiceReady = true;
+    if (this.dictation && !this.kittenVoiceFailed) {
+      prepareVoiceFirstHalf(this.questionsList)
+        .then((ok) => {
+          this.kittenVoiceFailed = !ok;
+          if (ok) prepareVoiceRest(this.questionsList);
+        })
+        .catch(() => {
+          this.kittenVoiceFailed = true;
+        });
+    }
+    this.#startTimer(this.elapsed);
   }
 
   @action
@@ -235,6 +334,8 @@ export default class PracticeSession extends Component {
     });
     this.question = this.questionsList[0];
     this.phase = 'running';
+    this.startedAt = 0;
+    this.#saveSession();
     if (this.dictation && !this.kittenVoiceFailed) {
       // the clock starts only once the voice is ready to go
       this.voiceReady = false;
@@ -290,6 +391,7 @@ export default class PracticeSession extends Component {
     }
     this.index = next;
     this.question = this.questionsList[next];
+    this.#saveSession();
   }
 
   // Burst confetti from the progress segment that is about to turn green.
@@ -302,10 +404,12 @@ export default class PracticeSession extends Component {
   @action
   updateAnswer(event) {
     this.answer = event.target.value;
+    this.#saveSession();
   }
 
   finish() {
     this.#stopTimer();
+    this.#clearSavedSession();
     const ms = Math.round(performance.now() - this.startedAt);
     this.totalMs = ms;
     this.result = this.progress.recordSession({
