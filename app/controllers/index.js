@@ -7,7 +7,7 @@ import { ELEMENTS, LEVELS, PASSES_PER_LEVEL } from '../utils/questions';
 export default class IndexController extends Controller {
   @service progress;
   // Manual per-section overrides: id -> collapsed boolean. Anything absent
-  // falls back to the automatic rule (sections two steps behind collapse).
+  // falls back to the automatic rule (completed sections collapse).
   @tracked overrides = {};
 
   get currentElementId() {
@@ -17,7 +17,7 @@ export default class IndexController extends Controller {
   defaultCollapsed(elementId) {
     const order = ELEMENTS.findIndex((e) => e.id === elementId);
     const current = ELEMENTS.findIndex((e) => e.id === this.currentElementId);
-    return current - order >= 2;
+    return current - order >= 1;
   }
 
   isCollapsed(elementId) {
