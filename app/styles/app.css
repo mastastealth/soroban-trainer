@@ -834,6 +834,9 @@ h2 {
   right: 18px;
   bottom: 18px;
   z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 0;
   width: calc(var(--sb) * 3.4rem);
   height: calc(var(--sb) * 3.4rem);
   border-radius: 50%;

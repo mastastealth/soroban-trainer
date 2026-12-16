@@ -148,14 +148,47 @@ function genCarryStage(digits, opts = {}) {
         ? rand(mind ? 1 : 2, mind ? 2 : 3)
         : rand(1, mind ? 2 : 3);
   const targets = Array.isArray(digits) ? digits : [digits];
+  const allowed = opts.learned ?? targets;
   const singleTarget = targets.length === 1 ? String(targets[0]) : null;
   const avoidingTarget = (value) =>
     singleTarget === null || !String(value).includes(singleTarget);
 
+  const carryRuleOk = (totalDigits, value) => {
+    const bd = toDigits(value);
+    const len = Math.max(totalDigits.length, bd.length);
+    let carry = 0;
+    for (let j = 0; j < len; j += 1) {
+      const sum = (totalDigits[j] || 0) + (bd[j] || 0) + carry;
+      const out = sum >= 10;
+      if (out && !allowed.includes(bd[j] || 0)) return false;
+      carry = out ? 1 : 0;
+    }
+    return true;
+  };
+
+  const noCarryAddend = (totalDigits) => {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const digits = totalDigits.map((c) => {
+        const options = [];
+        for (let d = 0; d <= Math.max(0, 9 - c); d += 1) {
+          if (singleTarget === null || String(d) !== singleTarget) {
+            options.push(d);
+          }
+        }
+        return options.length ? pick(options) : 0;
+      });
+      const value = fromDigits(digits);
+      if (value > 0) return value;
+    }
+    return 0;
+  };
+
   const pairsFor = (totalDigits, target) => {
     const cols = [];
     for (let j = 0; j < totalDigits.length - 1; j += 1) {
-      if (totalDigits[j] + target >= 10) cols.push(j);
+      if (totalDigits[j] + target >= 10 && totalDigits[j + 1] < 9) {
+        cols.push(j);
+      }
     }
     return cols;
   };
@@ -184,8 +217,7 @@ function genCarryStage(digits, opts = {}) {
     for (let s = 0; s < extraOperands; s += 1) {
       if (total.length > L) break;
       const totalValue = fromDigits(total);
-      const upper = Math.min(10 ** L - 1, max - totalValue);
-      if (upper < 1) break;
+      if (totalValue >= max) break;
 
       let addend = null;
       if (budget > 0) {
@@ -199,9 +231,14 @@ function genCarryStage(digits, opts = {}) {
           const chosen = new Map();
           const maxCols = stacked ? 2 : 1;
           for (const candidate of shuffle(candidates)) {
-            if (!chosen.has(candidate.col)) {
-              chosen.set(candidate.col, candidate.target);
+            if (
+              [...chosen.keys()].some(
+                (col) => Math.abs(col - candidate.col) <= 1,
+              )
+            ) {
+              continue;
             }
+            chosen.set(candidate.col, candidate.target);
             if (chosen.size >= maxCols) break;
           }
           let b = null;
@@ -234,11 +271,20 @@ function genCarryStage(digits, opts = {}) {
       }
 
       if (addend === null) {
-        addend = rand(1, upper);
-        for (let tries = 0; tries < 12 && !avoidingTarget(addend); tries += 1) {
-          addend = rand(1, upper);
+        const maxAdd = Math.min(10 ** L - 1, max - totalValue);
+        for (let tries = 0; tries < 40; tries += 1) {
+          const candidate = rand(1, maxAdd);
+          if (avoidingTarget(candidate) && carryRuleOk(total, candidate)) {
+            addend = candidate;
+            break;
+          }
+        }
+        if (addend === null) {
+          addend = noCarryAddend(total);
+          if (addend === 0) break;
         }
       }
+      if (totalValue + addend > max) break;
       operands.push(addend);
       total = toDigits(totalValue + addend);
     }
@@ -288,14 +334,47 @@ function genBorrowStage(digits, opts = {}) {
         ? rand(mind ? 1 : 2, mind ? 2 : 3)
         : rand(1, mind ? 2 : 3);
   const targets = Array.isArray(digits) ? digits : [digits];
+  const allowed = opts.learned ?? targets;
   const singleTarget = targets.length === 1 ? String(targets[0]) : null;
   const avoidingTarget = (value) =>
     singleTarget === null || !String(value).includes(singleTarget);
 
+  const borrowRuleOk = (currentDigits, value) => {
+    const bd = toDigits(value);
+    const len = Math.max(currentDigits.length, bd.length);
+    let owe = 0;
+    for (let j = 0; j < len; j += 1) {
+      const avail = (currentDigits[j] || 0) - owe;
+      const out = avail < (bd[j] || 0);
+      if (out && !allowed.includes(bd[j] || 0)) return false;
+      owe = out ? 1 : 0;
+    }
+    return owe === 0;
+  };
+
+  const noBorrowSubtrahend = (currentDigits) => {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const digits = currentDigits.map((c) => {
+        const options = [];
+        for (let d = 0; d <= c; d += 1) {
+          if (singleTarget === null || String(d) !== singleTarget) {
+            options.push(d);
+          }
+        }
+        return options.length ? pick(options) : 0;
+      });
+      const value = fromDigits(digits);
+      if (value > 0) return value;
+    }
+    return 0;
+  };
+
   const pairsFor = (currentDigits, target) => {
     const cols = [];
     for (let j = 0; j < currentDigits.length - 1; j += 1) {
-      if (currentDigits[j] < target) cols.push(j);
+      if (currentDigits[j] < target && currentDigits[j + 1] > 0) {
+        cols.push(j);
+      }
     }
     return cols;
   };
@@ -337,9 +416,14 @@ function genBorrowStage(digits, opts = {}) {
           const chosen = new Map();
           const maxCols = stacked ? 2 : 1;
           for (const candidate of shuffle(candidates)) {
-            if (!chosen.has(candidate.col)) {
-              chosen.set(candidate.col, candidate.target);
+            if (
+              [...chosen.keys()].some(
+                (col) => Math.abs(col - candidate.col) <= 1,
+              )
+            ) {
+              continue;
             }
+            chosen.set(candidate.col, candidate.target);
             if (chosen.size >= maxCols) break;
           }
           let b = null;
@@ -375,9 +459,16 @@ function genBorrowStage(digits, opts = {}) {
 
       if (addend === null) {
         const maxSub = Math.min(10 ** L - 1, currentValue);
-        addend = rand(1, maxSub);
-        for (let tries = 0; tries < 12 && !avoidingTarget(addend); tries += 1) {
-          addend = rand(1, maxSub);
+        for (let tries = 0; tries < 40; tries += 1) {
+          const candidate = rand(1, maxSub);
+          if (avoidingTarget(candidate) && borrowRuleOk(current, candidate)) {
+            addend = candidate;
+            break;
+          }
+        }
+        if (addend === null) {
+          addend = noBorrowSubtrahend(current);
+          if (addend === 0) break;
         }
         current = toDigits(currentValue - addend);
       }
@@ -629,35 +720,39 @@ export const LEVELS = [
     element: 'earth',
     name: 'Carries · +9',
     blurb: 'Big friend: +9 = +10 −1.',
-    gen: (o) => genCarryStage(9, o),
+    gen: (o) => genCarryStage(9, { ...o, learned: [9] }),
   },
   {
     id: 'carry-8',
     element: 'earth',
     name: 'Carries · +8',
     blurb: 'Big friend: +8 = +10 −2.',
-    gen: (o) => genCarryStage(8, o),
+    gen: (o) => genCarryStage(8, { ...o, learned: [9, 8] }),
   },
   {
     id: 'carry-7',
     element: 'earth',
     name: 'Carries · +7',
     blurb: 'Big friend: +7 = +10 −3, plain or combined.',
-    gen: (o) => genCarryStage(7, o),
+    gen: (o) => genCarryStage(7, { ...o, learned: [9, 8, 7] }),
   },
   {
     id: 'carry-6',
     element: 'earth',
     name: 'Carries · +6',
     blurb: 'Big friend: +6 = +10 −4, plain or combined.',
-    gen: (o) => genCarryStage(6, o),
+    gen: (o) => genCarryStage(6, { ...o, learned: [9, 8, 7, 6] }),
   },
   {
     id: 'carry-easy',
     element: 'earth',
     name: 'Carries · +5…+1',
     blurb: 'Pure big-friend carries, all five easy digits.',
-    gen: (o) => genCarryStage([5, 4, 3, 2, 1], o),
+    gen: (o) =>
+      genCarryStage([5, 4, 3, 2, 1], {
+        ...o,
+        learned: [9, 8, 7, 6, 5, 4, 3, 2, 1],
+      }),
   },
   {
     id: 'long-add',
@@ -679,35 +774,39 @@ export const LEVELS = [
     element: 'air',
     name: 'Borrows · −9',
     blurb: 'Borrow a ten: −9 = −10 +1.',
-    gen: (o) => genBorrowStage(9, o),
+    gen: (o) => genBorrowStage(9, { ...o, learned: [9] }),
   },
   {
     id: 'borrow-8',
     element: 'air',
     name: 'Borrows · −8',
     blurb: 'Borrow a ten: −8 = −10 +2.',
-    gen: (o) => genBorrowStage(8, o),
+    gen: (o) => genBorrowStage(8, { ...o, learned: [9, 8] }),
   },
   {
     id: 'borrow-7',
     element: 'air',
     name: 'Borrows · −7',
     blurb: '−7 = −10 +3, concept and small-friend forms.',
-    gen: (o) => genBorrowStage(7, o),
+    gen: (o) => genBorrowStage(7, { ...o, learned: [9, 8, 7] }),
   },
   {
     id: 'borrow-6',
     element: 'air',
     name: 'Borrows · −6',
     blurb: '−6 = −10 +4, concept and small-friend forms.',
-    gen: (o) => genBorrowStage(6, o),
+    gen: (o) => genBorrowStage(6, { ...o, learned: [9, 8, 7, 6] }),
   },
   {
     id: 'borrow-easy',
     element: 'air',
     name: 'Borrows · −5…−1',
     blurb: 'Pure borrows across all five easy digits.',
-    gen: (o) => genBorrowStage([5, 4, 3, 2, 1], o),
+    gen: (o) =>
+      genBorrowStage([5, 4, 3, 2, 1], {
+        ...o,
+        learned: [9, 8, 7, 6, 5, 4, 3, 2, 1],
+      }),
   },
   {
     id: 'borrow-multi',
