@@ -4,9 +4,9 @@
  */
 
 export function beadsFor(value) {
-  const heavenDown = Array(5).fill(false);
-  const earthUp = Array(5).fill(0);
-  for (let rod = 0; rod < 5; rod += 1) {
+  const heavenDown = Array(6).fill(false);
+  const earthUp = Array(6).fill(0);
+  for (let rod = 0; rod < 6; rod += 1) {
     const digit = Math.floor(value / 10 ** rod) % 10;
     heavenDown[rod] = digit >= 5;
     earthUp[rod] = digit % 5;
@@ -187,7 +187,7 @@ export function beadDiff(fromValue, toValue) {
   const from = beadsFor(fromValue);
   const to = beadsFor(toValue);
   const keys = [];
-  for (let rod = 0; rod < 5; rod += 1) {
+  for (let rod = 0; rod < 6; rod += 1) {
     if (from.heavenDown[rod] !== to.heavenDown[rod]) {
       keys.push(`h:${rod}`);
     }

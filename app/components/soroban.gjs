@@ -9,7 +9,7 @@ import AbacusIcon from 'soroban-trainer/components/abacus-icon';
 import Soroban3D from 'soroban-trainer/components/soroban-3d';
 import { LEVELS, levelById } from 'soroban-trainer/utils/questions';
 
-const RODS = 5;
+const RODS = 6;
 const EARTH_BEADS = 4;
 
 /**

@@ -2,8 +2,8 @@ import Component from '@glimmer/component';
 import { modifier } from 'ember-modifier';
 import * as THREE from 'three';
 
-const RODS = 5;
-const FRAME_W = 170;
+const RODS = 6;
+const FRAME_W = 200;
 const FRAME_H = 151;
 const FRAME_D = 22;
 const BAR = 8;
@@ -279,7 +279,7 @@ export default class Soroban3D extends Component {
   }
 
   #rodX(rod) {
-    return (2 - rod) * ROD_SPACING;
+    return ((RODS - 1) / 2 - rod) * ROD_SPACING;
   }
 
   #heavenY(down) {

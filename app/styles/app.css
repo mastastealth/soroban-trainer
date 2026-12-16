@@ -847,7 +847,7 @@ h2 {
 /* ---------- three.js beta abacus ---------- */
 
 .soroban-3d-frame {
-  width: calc(var(--sb) * 170px);
+  width: calc(var(--sb) * 200px);
   height: calc(var(--sb) * 151px);
   border-radius: calc(var(--sb) * 8px);
   overflow: hidden;
