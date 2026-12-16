@@ -15,7 +15,6 @@
 import {
   buildBorrowOperand,
   buildCarryOperand,
-  simulateAdd,
   simulateSub,
 } from './soroban-engine';
 
@@ -132,9 +131,10 @@ function genTwoDigitNoCarry(opts = {}) {
 // ---- Earth & Air: formula-forcing stages ----------------------------------
 
 /**
- * Addition stage forcing big-friend carries of the given digit(s).
- * Every added operand provably triggers the target carry somewhere
- * (verified by simulating the rods), other columns get light spice.
+ * Addition stage working big-friend carries of the given digit(s).
+ * Each question sneaks in only one or two target digits; other operands are
+ * varied numbers. Rarely (~1 in 10) a question stacks two target digits in
+ * the same operand (e.g. +88) for extra drill.
  */
 function genCarryStage(digits, opts = {}) {
   const mind = !!opts.mind;
@@ -148,33 +148,111 @@ function genCarryStage(digits, opts = {}) {
         ? rand(mind ? 1 : 2, mind ? 2 : 3)
         : rand(1, mind ? 2 : 3);
   const targets = Array.isArray(digits) ? digits : [digits];
+  const singleTarget = targets.length === 1 ? String(targets[0]) : null;
+  const avoidingTarget = (value) =>
+    singleTarget === null || !String(value).includes(singleTarget);
+
+  const pairsFor = (totalDigits, target) => {
+    const cols = [];
+    for (let j = 0; j < totalDigits.length - 1; j += 1) {
+      if (totalDigits[j] + target >= 10) cols.push(j);
+    }
+    return cols;
+  };
+
+  const pickFirstTotal = () => {
+    for (let attempt = 0; attempt < 25; attempt += 1) {
+      const total = toDigits(nDigits(L, 10 ** (L - 1)));
+      if (
+        avoidingTarget(fromDigits(total)) &&
+        targets.some((target) => pairsFor(total, target).length > 0)
+      ) {
+        return total;
+      }
+    }
+    return toDigits(nDigits(L, 10 ** (L - 1)));
+  };
 
   const buildChain = () => {
-    let total = toDigits(nDigits(L, 10 ** (L - 1)));
+    let total = pickFirstTotal();
     const firstOperand = fromDigits(total);
     const operands = [];
-    for (let s = 0; s < extraOperands; s++) {
-      if (total.length > L) break; // keep every operand within stage width
-      const b = buildCarryOperand(total, () => pick(targets));
-      if (!b) break;
-      const next = simulateAdd(total, b).digits;
-      if (fromDigits(next) > max) break;
-      total = next;
-      operands.push(fromDigits(b));
+    const stacked = Math.random() < 0.1;
+    let budget = rand(1, Math.max(1, Math.min(2, extraOperands)));
+    if (stacked) budget = rand(2, Math.max(2, extraOperands));
+
+    for (let s = 0; s < extraOperands; s += 1) {
+      if (total.length > L) break;
+      const totalValue = fromDigits(total);
+      const upper = Math.min(10 ** L - 1, max - totalValue);
+      if (upper < 1) break;
+
+      let addend = null;
+      if (budget > 0) {
+        const candidates = [];
+        for (const target of targets) {
+          for (const col of pairsFor(total, target)) {
+            candidates.push({ col, target });
+          }
+        }
+        if (candidates.length > 0) {
+          const chosen = new Map();
+          const maxCols = stacked ? 2 : 1;
+          for (const candidate of shuffle(candidates)) {
+            if (!chosen.has(candidate.col)) {
+              chosen.set(candidate.col, candidate.target);
+            }
+            if (chosen.size >= maxCols) break;
+          }
+          let b = null;
+          for (let tries = 0; tries < 6; tries += 1) {
+            const candidate = buildCarryOperand(
+              total,
+              (col) => chosen.get(col) ?? null,
+              0.45,
+            );
+            if (!candidate) break;
+            const count =
+              singleTarget === null
+                ? 0
+                : String(fromDigits(candidate))
+                    .split('')
+                    .filter((c) => c === singleTarget).length;
+            if (singleTarget === null || count <= maxCols) {
+              b = candidate;
+              break;
+            }
+          }
+          if (b) {
+            const bValue = fromDigits(b);
+            if (bValue > 0 && totalValue + bValue <= max) {
+              addend = bValue;
+              budget -= 1;
+            }
+          }
+        }
+      }
+
+      if (addend === null) {
+        addend = rand(1, upper);
+        for (let tries = 0; tries < 12 && !avoidingTarget(addend); tries += 1) {
+          addend = rand(1, upper);
+        }
+      }
+      operands.push(addend);
+      total = toDigits(totalValue + addend);
     }
     return { firstOperand, operands };
   };
 
-  // At higher mastery, retry so the chain actually reaches 4–5 numbers.
   let best = { firstOperand: 0, operands: [] };
-  const attempts = mastery >= 0.6 ? 12 : 1;
+  const attempts = mastery >= 0.6 ? 4 : 1;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const chain = buildChain();
     if (chain.operands.length > best.operands.length) best = chain;
     if (best.operands.length + 1 >= 4) break;
   }
   if (best.operands.length === 0) {
-    // guaranteed fallback: single-column pure drill
     const d = pick(targets);
     const a = rand(10 - d, 9);
     return question([a, d], ['+'], noteFor(digits));
@@ -195,8 +273,9 @@ function noteFor(digits) {
 }
 
 /**
- * Subtraction stage forcing borrows of the given digit(s).
- * Mirrors genCarryStage on the borrow side.
+ * Subtraction stage working borrows of the given digit(s). Same variety rules
+ * as carries: 1-2 target digits per question, random other operands, and only
+ * occasional stacked digits.
  */
 function genBorrowStage(digits, opts = {}) {
   const mind = !!opts.mind;
@@ -209,25 +288,107 @@ function genBorrowStage(digits, opts = {}) {
         ? rand(mind ? 1 : 2, mind ? 2 : 3)
         : rand(1, mind ? 2 : 3);
   const targets = Array.isArray(digits) ? digits : [digits];
+  const singleTarget = targets.length === 1 ? String(targets[0]) : null;
+  const avoidingTarget = (value) =>
+    singleTarget === null || !String(value).includes(singleTarget);
+
+  const pairsFor = (currentDigits, target) => {
+    const cols = [];
+    for (let j = 0; j < currentDigits.length - 1; j += 1) {
+      if (currentDigits[j] < target) cols.push(j);
+    }
+    return cols;
+  };
+
+  const pickFirstCurrent = () => {
+    for (let attempt = 0; attempt < 25; attempt += 1) {
+      const current = toDigits(nDigits(L, 10 ** (L - 1)));
+      if (
+        avoidingTarget(fromDigits(current)) &&
+        targets.some((target) => pairsFor(current, target).length > 0)
+      ) {
+        return current;
+      }
+    }
+    return toDigits(nDigits(L, 10 ** (L - 1)));
+  };
 
   const buildChain = () => {
-    let current = toDigits(nDigits(L, 10 ** (L - 1)));
+    let current = pickFirstCurrent();
     const firstOperand = fromDigits(current);
     const operands = [];
-    for (let s = 0; s < extraOperands; s++) {
-      const b = buildBorrowOperand(current, () => pick(targets));
-      if (!b) break;
-      const result = simulateSub(current, b);
-      if (!result) break;
-      current = result.digits;
-      operands.push(fromDigits(b));
+    const stacked = Math.random() < 0.1;
+    let budget = rand(1, Math.max(1, Math.min(2, extraOperands)));
+    if (stacked) budget = rand(2, Math.max(2, extraOperands));
+
+    for (let s = 0; s < extraOperands; s += 1) {
+      const currentValue = fromDigits(current);
+      if (currentValue <= 1 || current.length > L) break;
+
+      let addend = null;
+      if (budget > 0) {
+        const candidates = [];
+        for (const target of targets) {
+          for (const col of pairsFor(current, target)) {
+            candidates.push({ col, target });
+          }
+        }
+        if (candidates.length > 0) {
+          const chosen = new Map();
+          const maxCols = stacked ? 2 : 1;
+          for (const candidate of shuffle(candidates)) {
+            if (!chosen.has(candidate.col)) {
+              chosen.set(candidate.col, candidate.target);
+            }
+            if (chosen.size >= maxCols) break;
+          }
+          let b = null;
+          for (let tries = 0; tries < 6; tries += 1) {
+            const candidate = buildBorrowOperand(
+              current,
+              (col) => chosen.get(col) ?? null,
+              0.45,
+            );
+            if (!candidate) break;
+            const count =
+              singleTarget === null
+                ? 0
+                : String(fromDigits(candidate))
+                    .split('')
+                    .filter((c) => c === singleTarget).length;
+            if (singleTarget === null || count <= maxCols) {
+              b = candidate;
+              break;
+            }
+          }
+          if (b) {
+            const result = simulateSub(current, b);
+            const bValue = fromDigits(b);
+            if (result && bValue > 0) {
+              addend = bValue;
+              current = result.digits;
+              budget -= 1;
+            }
+          }
+        }
+      }
+
+      if (addend === null) {
+        const maxSub = Math.min(10 ** L - 1, currentValue);
+        addend = rand(1, maxSub);
+        for (let tries = 0; tries < 12 && !avoidingTarget(addend); tries += 1) {
+          addend = rand(1, maxSub);
+        }
+        current = toDigits(currentValue - addend);
+      }
+      operands.push(addend);
+      if (fromDigits(current) === 0) break;
     }
     return { firstOperand, operands };
   };
 
-  // At higher mastery, retry so the chain actually reaches 4–5 numbers.
   let best = { firstOperand: 0, operands: [] };
-  const attempts = mastery >= 0.6 ? 12 : 1;
+  const attempts = mastery >= 0.6 ? 4 : 1;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const chain = buildChain();
     if (chain.operands.length > best.operands.length) best = chain;
